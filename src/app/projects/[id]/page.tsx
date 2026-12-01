@@ -3,6 +3,7 @@ import { notFound } from "next/navigation";
 import { requireUser } from "@/lib/session";
 import { prisma } from "@/lib/prisma";
 import { MapProjectButton } from "./map-project-button";
+import { RenderProjectButton } from "./render-project-button";
 import { WaitlistButton } from "./waitlist-button";
 
 type Params = Promise<{ id: string }>;
@@ -82,23 +83,46 @@ export default async function ProjectDetailPage({
         </dl>
 
         {supported ? (
-          <div className="mt-6 flex flex-wrap items-center gap-4">
+          <div className="mt-6 flex flex-col gap-4">
             <p className="text-sm text-foreground">
-              Next.js App Router detected. Map routes and edges from this
-              commit with the static analyzer.
+              Next.js App Router detected. Map routes from this commit, then
+              render real screenshots in the locked-down sandbox.
             </p>
-            <MapProjectButton
-              projectId={project.id}
-              label={project.status === "mapped" ? "Re-run map" : "Map routes"}
-            />
-            {project.status === "mapped" ? (
-              <Link
-                href={`/projects/${project.id}/map`}
-                className="text-sm text-accent underline"
-              >
-                Open flow map
-              </Link>
-            ) : null}
+            <div className="flex flex-wrap items-center gap-4">
+              <MapProjectButton
+                projectId={project.id}
+                label={
+                  project.status === "mapped" ||
+                  project.status === "rendered" ||
+                  project.status === "partial"
+                    ? "Re-run map"
+                    : "Map routes"
+                }
+              />
+              {project.status === "mapped" ||
+              project.status === "rendered" ||
+              project.status === "partial" ||
+              project.status === "error" ? (
+                <RenderProjectButton
+                  projectId={project.id}
+                  label={
+                    project.status === "rendered" || project.status === "partial"
+                      ? "Re-render screenshots"
+                      : "Render screenshots"
+                  }
+                />
+              ) : null}
+              {project.status === "mapped" ||
+              project.status === "rendered" ||
+              project.status === "partial" ? (
+                <Link
+                  href={`/projects/${project.id}/map`}
+                  className="text-sm text-accent underline"
+                >
+                  Open flow map
+                </Link>
+              ) : null}
+            </div>
           </div>
         ) : null}
 

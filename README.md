@@ -118,14 +118,51 @@ openssl rand -base64 32
 
 **Phase 1** (merged): sign-in → install → repo picker → Project row → `getRepoArchive` → framework detect → done UI.
 
-**Phase 2** (this branch): `@storyboard/analyzer` (`analyzeRepo`) → map job persists screens/edges → status `mapped` → `/projects/[id]/map` React Flow graph.
+**Phase 2** (merged): `@storyboard/analyzer` (`analyzeRepo`) → map job persists screens/edges → status `mapped` → `/projects/[id]/map` React Flow graph.
 
-**Blocked on Alan for live smoke:** OAuth App + GitHub App secrets, Postgres (`DATABASE_URL`). No real secrets are committed.
+**Phase 3** (this branch): locked-down Docker sandbox + Playwright screenshots → `renderStatus` / `renderError` on each screen → project status `rendered` or `partial`.
+
+**Blocked on Alan for live app smoke:** OAuth App + GitHub App secrets, Postgres (`DATABASE_URL`). No real secrets are committed.
 
 ## Monorepo note
 
-`packages/analyzer` is a pure, unit-tested module (no network or DB). The app wires it via `runMapProjectJob` / `mapProject`.
+- `packages/analyzer` — pure static analysis (no network/DB)
+- `packages/sandbox` — pure make-runnable helpers (env placeholders, concrete URLs, auth detection, route policy)
+- `sandbox/` — Docker image + `docker-run.sh` host launcher (never receives GitHub tokens)
 
 ```bash
 npm run test:analyzer
+npm run test:sandbox
+```
+
+### Run the render sandbox locally
+
+```bash
+# Build the image once
+npm run sandbox:build
+# or: docker build -t storyboard-sandbox:local ./sandbox
+
+# Smoke against the tiny fixture (or any local Next App Router checkout)
+mkdir -p /tmp/sb-out
+cat > /tmp/sb-job.json <<'EOF'
+{
+  "baseUrl": "http://127.0.0.1:3000",
+  "viewport": { "width": 1280, "height": 800 },
+  "settleMs": 500,
+  "screens": [
+    { "id": "home", "routePath": "/", "kind": "page" },
+    { "id": "about", "routePath": "/about", "kind": "page" },
+    { "id": "user", "routePath": "/users/[id]", "kind": "page" }
+  ]
+}
+EOF
+./sandbox/docker-run.sh packages/sandbox/fixtures/tiny-app /tmp/sb-out /tmp/sb-job.json
+# Results: /tmp/sb-out/results.json + /tmp/sb-out/screenshots/*.png
+```
+
+Against `alandoyle26/next-app` (App Router):
+
+```bash
+git clone https://github.com/alandoyle26/next-app.git /tmp/next-app
+./sandbox/docker-run.sh /tmp/next-app /tmp/sb-out /tmp/sb-job.json
 ```

@@ -7,11 +7,14 @@
     "build": "prisma generate && next build",
     "start": "next start",
     "lint": "eslint",
-    "test": "tsx --test src/lib/framework.test.ts src/lib/map-project.test.ts && npm run test -w @storyboard/analyzer",
+    "test": "tsx --test src/lib/framework.test.ts src/lib/map-project.test.ts src/lib/render-project.test.ts && npm run test -w @storyboard/analyzer && npm run test -w @storyboard/sandbox",
     "db:generate": "prisma generate",
     "db:push": "prisma db push",
     "postinstall": "prisma generate",
-    "test:analyzer": "npm run test -w @storyboard/analyzer"
+    "test:analyzer": "npm run test -w @storyboard/analyzer",
+    "test:sandbox": "npm run test -w @storyboard/sandbox",
+    "sandbox:build": "docker build -t storyboard-sandbox:local ./sandbox",
+    "sandbox:run": "./sandbox/docker-run.sh"
   },
   "dependencies": {
     "@auth/prisma-adapter": "^2.11.3",
@@ -24,7 +27,8 @@
     "react": "19.1.0",
     "react-dom": "19.1.0",
     "tar": "^8.0.4",
-    "@storyboard/analyzer": "*"
+    "@storyboard/analyzer": "*",
+    "@storyboard/sandbox": "*"
   },
   "devDependencies": {
     "@eslint/eslintrc": "^3",
