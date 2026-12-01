@@ -5,9 +5,9 @@
  * Public API: `analyzeRepo(dir) => { screens, edges }`
  */
 
-import { discoverEdges } from "./edges.js";
-import { discoverRoutes } from "./routes.js";
-import type { AnalyzeResult, AnalyzedScreen } from "./types.js";
+import { discoverEdges } from "./edges";
+import { discoverRoutes } from "./routes";
+import type { AnalyzeResult, AnalyzedScreen } from "./types";
 
 export type {
   AnalyzedScreen,
@@ -15,21 +15,21 @@ export type {
   AnalyzedEdgeKind,
   AnalyzeResult,
   DiscoverRoutesResult,
-} from "./types.js";
+} from "./types";
 
 export {
   discoverRoutes,
   segmentsToPaths,
   indexableRoutes,
-} from "./routes.js";
+} from "./routes";
 export {
   resolveHref,
   normalizeHref,
   matchRoutePattern,
   isExternalHref,
-} from "./resolve-href.js";
-export { discoverEdges, extractHrefExpression } from "./edges.js";
-export { findAppDir, findMiddlewareFile } from "./find-app-dir.js";
+} from "./resolve-href";
+export { discoverEdges, extractHrefExpression } from "./edges";
+export { findAppDir, findMiddlewareFile } from "./find-app-dir";
 
 const MIDDLEWARE_ROUTE = "__middleware__";
 

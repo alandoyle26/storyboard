@@ -12,7 +12,7 @@ Connect a GitHub Next.js App Router repo and see it as a **storyboard**: real sc
 - Auth.js (NextAuth v5) with GitHub provider (user session)
 - GitHub App (read-only Contents + Metadata) for repo install / archive
 - Prisma + Postgres (`User`, `Project`, `Screen`, `Edge`)
-- `packages/analyzer` reserved for Phase 2
+- `packages/analyzer` — pure Phase 2 static analysis (`analyzeRepo`)
 
 ## Quick start
 
@@ -35,7 +35,8 @@ Open [http://localhost:3000](http://localhost:3000).
 | `/api/github/callback` | Setup URL target; stores `installation_id` on User |
 | `/repos` | List installation repos + search; select to import |
 | `/projects` | Imported projects |
-| `/projects/[id]` | Done UI: framework + pinned commit SHA |
+| `/projects/[id]` | Import result: framework + pinned commit SHA; trigger map |
+| `/projects/[id]/map` | React Flow graph of discovered routes + edges |
 
 ## Environment
 
@@ -115,10 +116,16 @@ openssl rand -base64 32
 
 ## Phase status
 
-**Phase 1 implemented in code** (this branch): sign-in → install → repo picker → Project row → `getRepoArchive` → framework detect → done UI.
+**Phase 1** (merged): sign-in → install → repo picker → Project row → `getRepoArchive` → framework detect → done UI.
 
-**Blocked on Alan:** creating the OAuth App + GitHub App, filling `.env.local` / Vercel env, and provisioning Postgres (`DATABASE_URL`). No real secrets are committed.
+**Phase 2** (this branch): `@storyboard/analyzer` (`analyzeRepo`) → map job persists screens/edges → status `mapped` → `/projects/[id]/map` React Flow graph.
+
+**Blocked on Alan for live smoke:** OAuth App + GitHub App secrets, Postgres (`DATABASE_URL`). No real secrets are committed.
 
 ## Monorepo note
 
-`packages/analyzer` is reserved for the pure Phase 2 analyzer. Do not add network or DB access there.
+`packages/analyzer` is a pure, unit-tested module (no network or DB). The app wires it via `runMapProjectJob` / `mapProject`.
+
+```bash
+npm run test:analyzer
+```

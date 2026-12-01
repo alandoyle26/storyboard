@@ -1,4 +1,4 @@
-import type { AnalyzedScreen } from "./types.js";
+import type { AnalyzedScreen } from "./types";
 
 function stripQueryAndHash(href: string): string {
   const withoutHash = href.split("#")[0] ?? href;

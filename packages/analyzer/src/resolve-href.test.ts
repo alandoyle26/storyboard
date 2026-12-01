@@ -5,8 +5,8 @@ import {
   matchRoutePattern,
   normalizeHref,
   resolveHref,
-} from "./resolve-href.js";
-import type { AnalyzedScreen } from "./types.js";
+} from "./resolve-href";
+import type { AnalyzedScreen } from "./types";
 
 const screens: AnalyzedScreen[] = [
   { routePath: "/", filePath: "app/page.tsx", kind: "page" },

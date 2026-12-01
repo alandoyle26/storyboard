@@ -3,8 +3,8 @@ import {
   findAppDir,
   findMiddlewareFile,
   walkFiles,
-} from "./find-app-dir.js";
-import type { AnalyzedScreen, DiscoverRoutesResult } from "./types.js";
+} from "./find-app-dir";
+import type { AnalyzedScreen, DiscoverRoutesResult } from "./types";
 
 const PAGE_RE = /^page\.(tsx|ts|jsx|js)$/;
 const LAYOUT_RE = /^layout\.(tsx|ts|jsx|js)$/;

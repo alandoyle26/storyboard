@@ -7,7 +7,7 @@
     "build": "prisma generate && next build",
     "start": "next start",
     "lint": "eslint",
-    "test": "tsx --test src/lib/framework.test.ts && npm run test -w @storyboard/analyzer",
+    "test": "tsx --test src/lib/framework.test.ts src/lib/map-project.test.ts && npm run test -w @storyboard/analyzer",
     "db:generate": "prisma generate",
     "db:push": "prisma db push",
     "postinstall": "prisma generate",

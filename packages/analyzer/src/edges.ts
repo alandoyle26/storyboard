@@ -7,12 +7,12 @@ import {
   type JsxAttribute,
   type SourceFile,
 } from "ts-morph";
-import { resolveHref } from "./resolve-href.js";
+import { resolveHref } from "./resolve-href";
 import type {
   AnalyzedEdge,
   AnalyzedEdgeKind,
   AnalyzedScreen,
-} from "./types.js";
+} from "./types";
 
 const MAX_IMPORT_DEPTH = 4;
 
