@@ -36,7 +36,9 @@ Open [http://localhost:3000](http://localhost:3000).
 | `/repos` | List installation repos + search; select to import |
 | `/projects` | Imported projects |
 | `/projects/[id]` | Import result: framework + pinned commit SHA; trigger map |
-| `/projects/[id]/map` | React Flow graph of discovered routes + edges |
+| `/projects/[id]/map` | Analyzer React Flow graph of routes + edges |
+| `/projects/[id]/storyboard` | Cinematic film-frame storyboard viewer |
+| `/s/[id]` | Public read-only storyboard (when sharing is enabled) |
 
 ## Environment
 
