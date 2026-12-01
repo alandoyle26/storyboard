@@ -40,7 +40,13 @@ export default async function ProjectsPage() {
           {projects.map((project) => (
             <li key={project.id}>
               <Link
-                href={`/projects/${project.id}`}
+                href={
+                  project.status === "mapped" ||
+                  project.status === "rendered" ||
+                  project.status === "partial"
+                    ? `/projects/${project.id}/storyboard`
+                    : `/projects/${project.id}`
+                }
                 className="flex flex-col gap-1 px-4 py-4 transition hover:bg-panel sm:flex-row sm:items-center sm:justify-between"
               >
                 <div>

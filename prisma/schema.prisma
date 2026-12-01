@@ -83,6 +83,8 @@ model Project {
   framework      String?
   status         ProjectStatus @default(imported)
   error          String?
+  /// When true, `/s/[id]` serves a read-only storyboard without auth.
+  isPublic       Boolean       @default(false)
   screens        Screen[]
   edges          Edge[]
   createdAt      DateTime      @default(now())

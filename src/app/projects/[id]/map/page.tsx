@@ -81,6 +81,12 @@ export default async function ProjectMapPage({ params }: { params: Params }) {
       </section>
 
       <div className="mt-8 flex flex-wrap gap-4 text-sm">
+        <Link
+          href={`/projects/${project.id}/storyboard`}
+          className="text-accent underline"
+        >
+          Storyboard viewer
+        </Link>
         <Link href={`/projects/${project.id}`} className="text-muted underline">
           Project details
         </Link>

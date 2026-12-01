@@ -34,3 +34,16 @@ a {
   color: inherit;
   text-decoration: none;
 }
+
+/* Storyboard React Flow chrome — keep contact-sheet quiet */
+.react-flow__attribution {
+  display: none;
+}
+
+.react-flow__controls-button {
+  border-bottom-color: var(--line) !important;
+}
+
+.react-flow__edge-path {
+  stroke-linecap: round;
+}

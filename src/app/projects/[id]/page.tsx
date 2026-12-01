@@ -115,12 +115,20 @@ export default async function ProjectDetailPage({
               {project.status === "mapped" ||
               project.status === "rendered" ||
               project.status === "partial" ? (
-                <Link
-                  href={`/projects/${project.id}/map`}
-                  className="text-sm text-accent underline"
-                >
-                  Open flow map
-                </Link>
+                <>
+                  <Link
+                    href={`/projects/${project.id}/storyboard`}
+                    className="border border-accent px-3 py-2 text-sm text-accent"
+                  >
+                    Open storyboard
+                  </Link>
+                  <Link
+                    href={`/projects/${project.id}/map`}
+                    className="text-sm text-muted underline"
+                  >
+                    Analyzer map
+                  </Link>
+                </>
               ) : null}
             </div>
           </div>

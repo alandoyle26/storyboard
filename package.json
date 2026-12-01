@@ -7,7 +7,7 @@
     "build": "prisma generate && next build",
     "start": "next start",
     "lint": "eslint",
-    "test": "tsx --test src/lib/framework.test.ts src/lib/map-project.test.ts src/lib/render-project.test.ts && npm run test -w @storyboard/analyzer && npm run test -w @storyboard/sandbox",
+    "test": "tsx --test src/lib/framework.test.ts src/lib/map-project.test.ts src/lib/render-project.test.ts src/lib/storyboard-layout.test.ts && npm run test -w @storyboard/analyzer && npm run test -w @storyboard/sandbox",
     "db:generate": "prisma generate",
     "db:push": "prisma db push",
     "postinstall": "prisma generate",
@@ -18,17 +18,18 @@
   },
   "dependencies": {
     "@auth/prisma-adapter": "^2.11.3",
+    "@dagrejs/dagre": "^3.1.4",
     "@octokit/auth-app": "^8.3.1",
     "@octokit/rest": "^22.0.1",
     "@prisma/client": "^6.19.3",
+    "@storyboard/analyzer": "*",
+    "@storyboard/sandbox": "*",
     "@xyflow/react": "^13.0.3",
     "next": "15.5.29",
     "next-auth": "^5.0.0-beta.32",
     "react": "19.1.0",
     "react-dom": "19.1.0",
-    "tar": "^8.0.4",
-    "@storyboard/analyzer": "*",
-    "@storyboard/sandbox": "*"
+    "tar": "^8.0.4"
   },
   "devDependencies": {
     "@eslint/eslintrc": "^3",
