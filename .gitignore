@@ -41,3 +41,6 @@ yarn-error.log*
 # typescript
 *.tsbuildinfo
 next-env.d.ts
+
+# local screenshot storage (Phase 3 placeholders)
+.storyboard-screenshots/

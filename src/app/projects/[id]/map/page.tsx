@@ -3,6 +3,7 @@ import { notFound } from "next/navigation";
 import { requireUser } from "@/lib/session";
 import { prisma } from "@/lib/prisma";
 import { MapProjectButton } from "../map-project-button";
+import { RenderProjectButton } from "../render-project-button";
 import { MapView } from "./map-view";
 
 type Params = Promise<{ id: string }>;
@@ -34,10 +35,26 @@ export default async function ProjectMapPage({ params }: { params: Params }) {
           <p className="mt-2 text-sm text-muted">
             {project.screens.length} screens · {project.edges.length} edges ·{" "}
             status <code className="font-mono text-accent">{project.status}</code>
+            {project.error ? (
+              <>
+                {" · "}
+                <span className="text-red-300">error: {project.error}</span>
+              </>
+            ) : null}
           </p>
         </div>
         {project.framework === "next-app-router" ? (
-          <MapProjectButton projectId={project.id} label="Re-run map" />
+          <div className="flex flex-wrap gap-3">
+            <MapProjectButton projectId={project.id} label="Re-run map" />
+            <RenderProjectButton
+              projectId={project.id}
+              label={
+                project.status === "rendered" || project.status === "partial"
+                  ? "Re-render screenshots"
+                  : "Render screenshots"
+              }
+            />
+          </div>
         ) : null}
       </div>
 
@@ -48,6 +65,8 @@ export default async function ProjectMapPage({ params }: { params: Params }) {
             routePath: s.routePath,
             kind: s.kind,
             filePath: s.filePath,
+            renderStatus: s.renderStatus,
+            renderError: s.renderError,
           }))}
           edges={project.edges.map((e) => ({
             id: e.id,

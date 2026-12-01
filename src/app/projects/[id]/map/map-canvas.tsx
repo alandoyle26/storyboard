@@ -17,6 +17,8 @@ export type MapScreen = {
   routePath: string;
   kind: string;
   filePath: string;
+  renderStatus?: string | null;
+  renderError?: string | null;
 };
 
 export type MapEdge = {
@@ -39,15 +41,25 @@ function layoutNodes(screens: MapScreen[]): Node[] {
   return ordered.map((screen, index) => {
     const col = index % cols;
     const row = Math.floor(index / cols);
+    const status = screen.renderStatus && screen.renderStatus !== "pending"
+      ? ` [${screen.renderStatus}]`
+      : "";
+    const title = screen.renderError
+      ? `${screen.routePath} — ${screen.renderError}`
+      : screen.routePath;
+    const failed =
+      screen.renderStatus === "error" || screen.renderStatus === "blocked";
     return {
       id: screen.id,
       position: { x: col * 220, y: row * 120 },
       data: {
-        label: screen.routePath,
+        label: `${screen.routePath}${status}`,
       },
+      title,
       style: {
-        border:
-          screen.kind === "overlay"
+        border: failed
+          ? "1px solid #c45c5c"
+          : screen.kind === "overlay"
             ? "1px dashed #e8c26a"
             : screen.kind === "state"
               ? "1px solid #5a6170"
