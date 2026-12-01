@@ -1,6 +1,7 @@
 /**
- * Left-to-right dagre layout for storyboard frames.
- * Entry route `/` is ranked first when present.
+ * Roomy left-to-right layout for storyboard frames on an open board.
+ * Entry route `/` is ranked first when present; spacing stays spatial
+ * (FigJam-like), not a tight film strip.
  */
 
 import dagre from "@dagrejs/dagre";
@@ -24,8 +25,9 @@ export type LaidOutNode = {
   height: number;
 };
 
-export const FRAME_WIDTH = 280;
-export const FRAME_HEIGHT = 220;
+/** Frame card footprint on the board (screenshot + caption). */
+export const FRAME_WIDTH = 320;
+export const FRAME_HEIGHT = 268;
 
 const STATE_SUFFIX_RE = /~(loading|error|not-found)$/;
 
@@ -51,8 +53,8 @@ export function canvasScreens(screens: LayoutScreen[]): LayoutScreen[] {
 }
 
 /**
- * Compute LTR positions. Prefers `/` as the leftmost rank by giving it
- * no artificial incoming edges and ranking sources on the left.
+ * Compute LTR positions with board-like gaps. Prefers `/` as the leftmost
+ * rank by clearing artificial predecessors and ranking sources on the left.
  */
 export function layoutStoryboard(
   screens: LayoutScreen[],
@@ -68,10 +70,11 @@ export function layoutStoryboard(
   g.setDefaultEdgeLabel(() => ({}));
   g.setGraph({
     rankdir: "LR",
-    nodesep: 48,
-    ranksep: 80,
-    marginx: 24,
-    marginy: 24,
+    // Roomy board spacing — not a tight film strip.
+    nodesep: 112,
+    ranksep: 220,
+    marginx: 64,
+    marginy: 64,
   });
 
   const ids = new Set(nodes.map((n) => n.id));
@@ -138,11 +141,37 @@ export function layoutStoryboard(
     }
   }
 
+  // Light vertical stagger so the board feels spatial, not a ruler strip.
+  applyBoardStagger(laidOut, height);
+
   return laidOut;
 }
 
 function rankGap(): number {
-  return 80;
+  return 220;
+}
+
+/**
+ * Alternate a soft vertical offset by left-to-right column so frames
+ * sit on a board rather than a single baseline.
+ */
+function applyBoardStagger(laidOut: LaidOutNode[], height: number): void {
+  if (laidOut.length <= 1) return;
+  const sorted = [...laidOut].sort((a, b) => a.position.x - b.position.x);
+  const stagger = Math.round(height * 0.18);
+  let column = -1;
+  let lastX = Number.NEGATIVE_INFINITY;
+  for (const node of sorted) {
+    if (node.position.x - lastX > 40) {
+      column += 1;
+      lastX = node.position.x;
+    }
+    const offset = column % 2 === 0 ? 0 : stagger;
+    node.position = {
+      x: node.position.x,
+      y: node.position.y + offset,
+    };
+  }
 }
 
 /** Group state-variant screens under their parent page route. */

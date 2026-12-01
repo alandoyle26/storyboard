@@ -32,6 +32,10 @@ function statusLabel(status: string): string {
   }
 }
 
+/**
+ * FigJam-like frame card: screenshot is the surface; title/route sit below
+ * as secondary board labels. Failed/pending frames keep a clear placeholder.
+ */
 function FilmFrameNodeComponent({ data, selected }: NodeProps<FilmFrameNode>) {
   const failed =
     data.renderStatus === "error" ||
@@ -46,33 +50,26 @@ function FilmFrameNodeComponent({ data, selected }: NodeProps<FilmFrameNode>) {
   return (
     <div
       className={[
-        "w-[280px] select-none",
-        selected ? "opacity-100" : "opacity-95",
+        "w-[320px] select-none transition-[transform,box-shadow] duration-200",
+        selected ? "scale-[1.01]" : "",
       ].join(" ")}
     >
       <Handle
         type="target"
         position={Position.Left}
-        className="!h-2 !w-2 !border-line !bg-muted"
+        className="!h-2.5 !w-2.5 !border-[#3a3f4c] !bg-[#8a8680] !opacity-40"
       />
+
       <div
         className={[
-          "overflow-hidden border bg-[#0e1014]",
-          selected ? "border-accent" : "border-line",
+          "overflow-hidden rounded-xl border bg-[#161820] shadow-[0_12px_40px_rgba(0,0,0,0.35)]",
+          selected
+            ? "border-[#e8c26a]/80 ring-1 ring-[#e8c26a]/35"
+            : "border-[#2e3340]/90",
           data.kind === "overlay" ? "border-dashed" : "",
         ].join(" ")}
       >
-        {/* Film sprocket strip */}
-        <div className="flex h-2.5 items-center justify-between gap-1 bg-[#161922] px-1.5">
-          {Array.from({ length: 8 }).map((_, i) => (
-            <span
-              key={i}
-              className="h-1.5 w-2.5 rounded-[1px] bg-[#0b0c0f] opacity-80"
-            />
-          ))}
-        </div>
-
-        <div className="relative aspect-[16/10] w-full bg-[#0a0b0e]">
+        <div className="relative aspect-[16/10] w-full bg-[#0c0e13]">
           {showImage ? (
             // eslint-disable-next-line @next/next/no-img-element
             <img
@@ -82,11 +79,16 @@ function FilmFrameNodeComponent({ data, selected }: NodeProps<FilmFrameNode>) {
               draggable={false}
             />
           ) : (
-            <div className="flex h-full flex-col items-center justify-center gap-2 px-4 text-center">
-              <p className="font-mono text-[10px] tracking-[0.2em] text-muted uppercase">
+            <div className="flex h-full flex-col items-center justify-center gap-2.5 bg-[radial-gradient(ellipse_at_center,#1a1e28_0%,#0c0e13_70%)] px-5 text-center">
+              <div className="flex h-10 w-10 items-center justify-center rounded-lg border border-dashed border-[#3a3f4c] bg-[#12151c]/80">
+                <span className="font-mono text-[10px] tracking-[0.14em] text-[#9a968c] uppercase">
+                  {failed ? "!" : "…"}
+                </span>
+              </div>
+              <p className="font-mono text-[10px] tracking-[0.2em] text-[#9a968c] uppercase">
                 {statusLabel(data.renderStatus)}
               </p>
-              <p className="text-xs leading-snug text-[#c9c4b8]">
+              <p className="max-w-[220px] text-xs leading-snug text-[#c9c4b8]">
                 {failed
                   ? data.renderError || "Could not capture this frame"
                   : pending
@@ -96,27 +98,18 @@ function FilmFrameNodeComponent({ data, selected }: NodeProps<FilmFrameNode>) {
             </div>
           )}
           {failed && data.screenshotSrc ? (
-            <div className="absolute inset-x-0 bottom-0 bg-[#1a1210]/90 px-2 py-1 text-[10px] text-[#e8b4a8]">
+            <div className="absolute inset-x-0 bottom-0 bg-[#1a1210]/92 px-3 py-1.5 text-[10px] text-[#e8b4a8]">
               {data.renderError || statusLabel(data.renderStatus)}
             </div>
           ) : null}
         </div>
-
-        <div className="flex h-2.5 items-center justify-between gap-1 bg-[#161922] px-1.5">
-          {Array.from({ length: 8 }).map((_, i) => (
-            <span
-              key={i}
-              className="h-1.5 w-2.5 rounded-[1px] bg-[#0b0c0f] opacity-80"
-            />
-          ))}
-        </div>
       </div>
 
-      <div className="mt-2 px-0.5">
-        <p className="truncate text-sm font-medium tracking-tight text-foreground">
+      <div className="mt-3 px-1">
+        <p className="truncate text-[13px] font-medium tracking-tight text-[#ebe7dc]">
           {data.title}
         </p>
-        <p className="mt-0.5 truncate font-mono text-[11px] text-muted">
+        <p className="mt-0.5 truncate font-mono text-[11px] text-[#8a8680]">
           {data.routePath}
         </p>
       </div>
@@ -124,7 +117,7 @@ function FilmFrameNodeComponent({ data, selected }: NodeProps<FilmFrameNode>) {
       <Handle
         type="source"
         position={Position.Right}
-        className="!h-2 !w-2 !border-line !bg-muted"
+        className="!h-2.5 !w-2.5 !border-[#3a3f4c] !bg-[#8a8680] !opacity-40"
       />
     </div>
   );

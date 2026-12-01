@@ -35,9 +35,14 @@ a {
   text-decoration: none;
 }
 
-/* Storyboard React Flow chrome — keep contact-sheet quiet */
+/* Storyboard React Flow — open board / FigJam-like chrome */
 .react-flow__attribution {
   display: none;
+}
+
+.storyboard-board .react-flow__renderer,
+.storyboard-flow {
+  background: #101218;
 }
 
 .react-flow__controls-button {
@@ -46,4 +51,13 @@ a {
 
 .react-flow__edge-path {
   stroke-linecap: round;
+}
+
+.react-flow__minimap-mask {
+  fill: rgba(10, 12, 16, 0.72);
+}
+
+.react-flow__minimap-node {
+  rx: 4;
+  ry: 4;
 }

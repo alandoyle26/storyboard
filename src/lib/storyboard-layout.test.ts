@@ -60,4 +60,17 @@ describe("storyboard-layout helpers", () => {
     const minX = Math.min(...laid.map((n) => n.position.x));
     assert.equal(byId.home.position.x, minX);
   });
+
+  it("keeps roomy board gaps between ranks", () => {
+    const screens = [
+      { id: "home", routePath: "/", kind: "page" },
+      { id: "about", routePath: "/about", kind: "page" },
+    ];
+    const edges = [{ id: "e1", fromScreenId: "home", toScreenId: "about" }];
+    const laid = layoutStoryboard(screens, edges);
+    const byId = Object.fromEntries(laid.map((n) => [n.id, n]));
+    const gap = byId.about.position.x - byId.home.position.x;
+    // Frame width (320) + ranksep (~220) should leave generous space.
+    assert.ok(gap >= 480, `expected roomy gap, got ${gap}`);
+  });
 });
