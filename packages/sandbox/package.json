@@ -1,0 +1,18 @@
+{
+  "name": "@storyboard/sandbox",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "main": "./src/index.ts",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "scripts": {
+    "test": "tsx --test src/**/*.test.ts"
+  },
+  "description": "Pure make-runnable helpers for Phase 3 (env, URLs, auth detection). No Docker, no DB, no secrets.",
+  "devDependencies": {
+    "tsx": "^4.23.15",
+    "typescript": "^5"
+  }
+}
