@@ -2,6 +2,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { requireUser } from "@/lib/session";
 import { prisma } from "@/lib/prisma";
+import { MapProjectButton } from "./map-project-button";
 import { WaitlistButton } from "./waitlist-button";
 
 type Params = Promise<{ id: string }>;
@@ -81,10 +82,24 @@ export default async function ProjectDetailPage({
         </dl>
 
         {supported ? (
-          <p className="mt-6 text-sm text-foreground">
-            Next.js App Router detected. Phase 2 will map routes and edges from
-            this commit.
-          </p>
+          <div className="mt-6 flex flex-wrap items-center gap-4">
+            <p className="text-sm text-foreground">
+              Next.js App Router detected. Map routes and edges from this
+              commit with the static analyzer.
+            </p>
+            <MapProjectButton
+              projectId={project.id}
+              label={project.status === "mapped" ? "Re-run map" : "Map routes"}
+            />
+            {project.status === "mapped" ? (
+              <Link
+                href={`/projects/${project.id}/map`}
+                className="text-sm text-accent underline"
+              >
+                Open flow map
+              </Link>
+            ) : null}
+          </div>
         ) : null}
 
         {unsupported ? (
