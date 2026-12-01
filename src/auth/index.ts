@@ -5,16 +5,16 @@ import { prisma } from "@/lib/prisma";
 
 /**
  * Auth.js with GitHub provider.
- * Env placeholders: AUTH_SECRET, AUTH_GITHUB_ID, AUTH_GITHUB_SECRET, DATABASE_URL.
- * Phase 1 will also store GitHub App installation IDs on Project rows.
+ * Env: AUTH_SECRET, AUTH_GITHUB_ID, AUTH_GITHUB_SECRET, DATABASE_URL.
+ * Persists githubId on User from the GitHub account id.
  */
 export const { handlers, auth, signIn, signOut } = NextAuth({
   adapter: PrismaAdapter(prisma),
+  trustHost: true,
   providers: [
     GitHub({
       clientId: process.env.AUTH_GITHUB_ID,
       clientSecret: process.env.AUTH_GITHUB_SECRET,
-      // Request read:user so we can persist githubId on the User model.
       profile(profile) {
         return {
           id: String(profile.id),
@@ -29,10 +29,42 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
   pages: {
     signIn: "/signin",
   },
+  events: {
+    async createUser({ user }) {
+      // PrismaAdapter may not map custom profile fields; ensure githubId
+      // is set from the linked GitHub account when available.
+      if (user.id && !user.githubId) {
+        const account = await prisma.account.findFirst({
+          where: { userId: user.id, provider: "github" },
+        });
+        if (account) {
+          await prisma.user.update({
+            where: { id: user.id },
+            data: { githubId: account.providerAccountId },
+          });
+        }
+      }
+    },
+    async linkAccount({ user, account }) {
+      if (account.provider === "github" && user.id) {
+        await prisma.user.update({
+          where: { id: user.id },
+          data: { githubId: account.providerAccountId },
+        });
+      }
+    },
+  },
   callbacks: {
     session({ session, user }) {
       if (session.user) {
         session.user.id = user.id;
+        session.user.githubId = user.githubId ?? null;
+        session.user.githubInstallationId =
+          (
+            user as {
+              githubInstallationId?: string | null;
+            }
+          ).githubInstallationId ?? null;
       }
       return session;
     },

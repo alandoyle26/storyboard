@@ -6,62 +6,119 @@ Connect a GitHub Next.js App Router repo and see it as a **storyboard**: real sc
 - Frames = Playwright screenshots of a sandboxed running app
 - AI only for fixtures, stubs, captions, and frame names
 
-## Stack (scaffold)
+## Stack
 
 - Next.js App Router + TypeScript + Tailwind
-- Auth.js (NextAuth v5) with GitHub provider
+- Auth.js (NextAuth v5) with GitHub provider (user session)
+- GitHub App (read-only Contents + Metadata) for repo install / archive
 - Prisma + Postgres (`User`, `Project`, `Screen`, `Edge`)
-- Room for `packages/analyzer` (Phase 2)
+- `packages/analyzer` reserved for Phase 2
 
 ## Quick start
 
 ```bash
 cp .env.example .env.local
-# fill in AUTH_*, DATABASE_URL, and GitHub App fields
+# fill in AUTH_*, DATABASE_URL, and GitHub App fields (see below)
 npm install
 npx prisma generate
-npx prisma db push   # or migrate when ready
+npx prisma db push
 npm run dev
 ```
 
 Open [http://localhost:3000](http://localhost:3000).
 
-Stub routes:
-
 | Path | Purpose |
 | --- | --- |
 | `/` | Landing |
 | `/signin` | Auth.js GitHub sign-in |
-| `/repos` | Repo picker (stub) |
-| `/projects` | Imported projects (stub) |
+| `/api/github/connect` | Start GitHub App install (“Connect GitHub”) |
+| `/api/github/callback` | Setup URL target; stores `installation_id` on User |
+| `/repos` | List installation repos + search; select to import |
+| `/projects` | Imported projects |
+| `/projects/[id]` | Done UI: framework + pinned commit SHA |
 
 ## Environment
 
-See [`.env.example`](./.env.example). Required for Phase 1:
+See [`.env.example`](./.env.example). Do not commit real secrets.
 
 | Variable | Purpose |
 | --- | --- |
 | `AUTH_SECRET` | Auth.js session secret (`openssl rand -base64 32`) |
-| `AUTH_GITHUB_ID` / `AUTH_GITHUB_SECRET` | GitHub OAuth App for user sign-in |
+| `AUTH_URL` / `NEXT_PUBLIC_APP_URL` | App origin (local: `http://localhost:3000`) |
+| `AUTH_GITHUB_ID` / `AUTH_GITHUB_SECRET` | GitHub **OAuth App** for user sign-in |
 | `DATABASE_URL` | Postgres connection string |
-| `GITHUB_APP_ID` / `GITHUB_APP_CLIENT_ID` / `GITHUB_APP_CLIENT_SECRET` / `GITHUB_APP_PRIVATE_KEY` / `GITHUB_APP_SLUG` | GitHub App for per-repo read access |
+| `GITHUB_APP_ID` | GitHub App ID (integer) |
+| `GITHUB_APP_CLIENT_ID` / `GITHUB_APP_CLIENT_SECRET` | App’s OAuth client credentials (from the App settings) |
+| `GITHUB_APP_PRIVATE_KEY` | App private key PEM (generate & download once) |
+| `GITHUB_APP_SLUG` | Public URL slug (`https://github.com/apps/<slug>`) |
 
-## GitHub App setup (read-only)
+---
 
-1. Create a GitHub App: https://github.com/settings/apps/new
-2. Permissions:
-   - **Contents**: Read-only
-   - **Metadata**: Read-only
-   - No write permissions of any kind
-3. Set the callback / setup URL to your app (local: `http://localhost:3000`).
-4. After install, the user returns with `installation_id`. Store it on `Project`.
-5. Repo listing uses `GET /installation/repositories` with a short-lived installation token.
-6. Separately, create a GitHub **OAuth App** (or use the App’s user OAuth) for Auth.js sign-in; callback: `http://localhost:3000/api/auth/callback/github`.
+## Exact setup Alan must do
+
+### 1. Postgres
+
+Provision a Postgres database (e.g. Supabase) and set `DATABASE_URL` in `.env.local`. Then:
+
+```bash
+npx prisma db push
+```
+
+### 2. GitHub OAuth App (Auth.js sign-in)
+
+User sessions use a normal OAuth App (separate from the GitHub App install token flow).
+
+1. Open https://github.com/settings/developers → **OAuth Apps** → **New OAuth App**
+2. **Application name:** `Storyboard (local)` (or similar)
+3. **Homepage URL:** `http://localhost:3000`
+4. **Authorization callback URL:** `http://localhost:3000/api/auth/callback/github`
+5. Create the app → copy **Client ID** → generate a **Client secret**
+6. Set in `.env.local`:
+   - `AUTH_GITHUB_ID=<Client ID>`
+   - `AUTH_GITHUB_SECRET=<Client secret>`
+7. Generate and set `AUTH_SECRET`:
+
+```bash
+openssl rand -base64 32
+```
+
+### 3. GitHub App (repo access — read-only)
+
+1. Open https://github.com/settings/apps/new
+2. **GitHub App name:** unique name (e.g. `Storyboard Local <yourname>`)
+3. **Homepage URL:** `http://localhost:3000`
+4. **Callback URL:** can match the OAuth callback or leave unused for Phase 1 install flow; user sign-in uses the OAuth App above
+5. **Setup URL (optional) — enable this:** `http://localhost:3000/api/github/callback`  
+   Check **Redirect on update** so permission changes also return `installation_id`
+6. **Webhook:** uncheck **Active** for local Phase 1 (no webhook needed yet)
+7. **Repository permissions:**
+   - **Contents:** Read-only
+   - **Metadata:** Read-only  
+   - No other permissions. No write access of any kind.
+8. **Where can this GitHub App be installed?** Only on this account (or Any account if you prefer)
+9. Create the GitHub App
+10. Note the **App ID** → `GITHUB_APP_ID`
+11. Note the public page slug (`https://github.com/apps/<slug>`) → `GITHUB_APP_SLUG`
+12. **Generate a private key** → download the `.pem` → paste into `GITHUB_APP_PRIVATE_KEY`  
+    (In `.env.local` you can keep real newlines inside quotes, or a single line with `\n` escapes)
+13. Under **Client secrets**, generate one → `GITHUB_APP_CLIENT_ID` (shown on the app page) and `GITHUB_APP_CLIENT_SECRET`
+
+### 4. Smoke the Phase 1 loop
+
+1. `npm run dev`
+2. Sign in at `/signin`
+3. **Connect GitHub** (home CTA or `/api/github/connect`) → install the App on an account/org and grant at least one repo
+4. Land on `/repos` with repos listed; use search; **Select** a Next App Router repo
+5. Land on `/projects/[id]` showing **framework** (`next-app-router` or `unsupported`) and **pinned commit SHA**
+
+---
+
+## Phase status
+
+**Phase 1 implemented in code** (this branch): sign-in → install → repo picker → Project row → `getRepoArchive` → framework detect → done UI.
+
+**Blocked on Alan:** creating the OAuth App + GitHub App, filling `.env.local` / Vercel env, and provisioning Postgres (`DATABASE_URL`). No real secrets are committed.
 
 ## Monorepo note
 
 `packages/analyzer` is reserved for the pure Phase 2 analyzer. Do not add network or DB access there.
-
-## Phase status
-
-Scaffold only. Next: finish Phase 1 (sign-in → install → pick repo → detect framework + commit SHA).
