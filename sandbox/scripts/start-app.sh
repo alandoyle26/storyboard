@@ -11,21 +11,32 @@ cd "$REPO"
 
 export PORT HOSTNAME="$HOST" HOST="$HOST"
 export NEXT_TELEMETRY_DISABLED=1
+# Job phase has no network — never let Next/npm try to fetch packages at build time.
+export npm_config_offline=true
+export NPM_CONFIG_OFFLINE=true
 
 if [[ ! -d node_modules ]]; then
   echo "start failed: node_modules missing; run install first" | tee "$OUT/start-error.txt"
   exit 1
 fi
 
-# Prefer production start; fall back to next dev if build fails.
+# Prefer production start; fall back to next dev if build fails or times out.
+# Builds must not reach the network (job phase uses --network none).
 START_MODE="prod"
+BUILD_TIMEOUT_SEC="${BUILD_TIMEOUT_SEC:-120}"
 set +e
-npx --no-install next build >"$OUT/build-stdout.txt" 2>"$OUT/build-stderr.txt"
-build_code=$?
+if command -v timeout >/dev/null 2>&1; then
+  timeout --signal=KILL "${BUILD_TIMEOUT_SEC}s" \
+    npx --no-install next build >"$OUT/build-stdout.txt" 2>"$OUT/build-stderr.txt"
+  build_code=$?
+else
+  npx --no-install next build >"$OUT/build-stdout.txt" 2>"$OUT/build-stderr.txt"
+  build_code=$?
+fi
 set -e
 
 if [[ $build_code -ne 0 ]]; then
-  echo "next build failed; falling back to next dev" | tee "$OUT/build-fallback.txt"
+  echo "next build failed or timed out (exit $build_code); falling back to next dev" | tee "$OUT/build-fallback.txt"
   START_MODE="dev"
 fi
 

@@ -42,7 +42,10 @@ REPO_HOST="$(cd "$REPO_HOST" && pwd)"
 OUT_HOST="$(cd "$OUT_HOST" && pwd)"
 
 if [[ -n "$JOB_JSON_HOST" ]]; then
-  cp "$JOB_JSON_HOST" "$OUT_HOST/job.json"
+  JOB_JSON_HOST="$(cd "$(dirname "$JOB_JSON_HOST")" && pwd)/$(basename "$JOB_JSON_HOST")"
+  if [[ "$JOB_JSON_HOST" != "$OUT_HOST/job.json" ]]; then
+    cp "$JOB_JSON_HOST" "$OUT_HOST/job.json"
+  fi
 fi
 
 CPUS="${STORYBOARD_SANDBOX_CPUS:-2}"
@@ -78,18 +81,25 @@ docker build -t "$IMAGE" "$ROOT"
 
 WORK="$(mktemp -d "${TMPDIR:-/tmp}/storyboard-sandbox-XXXXXX")"
 cleanup() {
-  rm -rf "$WORK"
+  # Files inside may be owned by sandbox uid 1001; never fail the job on cleanup.
+  chmod -R a+rwX "$WORK" 2>/dev/null || true
+  rm -rf "$WORK" 2>/dev/null || true
 }
 trap cleanup EXIT
+JOB_EXIT=0
 
 # Copy repo into a disposable workdir so install can write node_modules
 # without giving the container write access to the caller's tree.
 echo "==> Staging repo copy"
+mkdir -p "$WORK/repo" "$WORK/out"
 cp -a "$REPO_HOST/." "$WORK/repo/"
-mkdir -p "$WORK/out"
 if [[ -f "$OUT_HOST/job.json" ]]; then
   cp "$OUT_HOST/job.json" "$WORK/out/job.json"
 fi
+# Container runs as uid 1001 — make staged dirs writable by sandbox user.
+chmod -R a+rwX "$WORK/repo" "$WORK/out"
+# Best-effort chown when running as root/sudo; ignore failure on plain user hosts.
+chown -R 1001:1001 "$WORK/repo" "$WORK/out" 2>/dev/null || true
 
 run_with_timeout() {
   # Soft timeout wrapper around docker (hard kill).
@@ -118,11 +128,12 @@ set -e
 
 if [[ $install_code -ne 0 ]]; then
   echo "Install failed (exit $install_code)" >&2
-  cp -a "$WORK/out/." "$OUT_HOST/" || true
+  cp -a "$WORK/out/." "$OUT_HOST/" 2>/dev/null || true
   if [[ ! -f "$OUT_HOST/install-error.txt" ]]; then
     echo "install failed with exit $install_code" > "$OUT_HOST/install-error.txt"
   fi
-  exit "$install_code"
+  JOB_EXIT=$install_code
+  exit "$JOB_EXIT"
 fi
 
 echo "==> Job phase (network: none, read-only root, tmpfs /tmp)"
@@ -140,14 +151,16 @@ run_with_timeout "$TIMEOUT" docker run \
 job_code=$?
 set -e
 
-cp -a "$WORK/out/." "$OUT_HOST/" || true
+cp -a "$WORK/out/." "$OUT_HOST/" 2>/dev/null || true
 
 if [[ $job_code -ne 0 ]]; then
   echo "Job failed (exit $job_code)" >&2
   if [[ ! -f "$OUT_HOST/results.json" ]]; then
     printf '%s\n' "{\"results\":[],\"appStartError\":\"sandbox job exited $job_code\",\"installError\":null}" > "$OUT_HOST/results.json"
   fi
-  exit "$job_code"
+  JOB_EXIT=$job_code
+  exit "$JOB_EXIT"
 fi
 
 echo "==> Done. Results in $OUT_HOST"
+exit 0

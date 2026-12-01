@@ -3,7 +3,7 @@
  * Playwright screenshot loop for each screen in /work/out/job.json.
  * Blocks non-localhost routes. Writes results.json + PNGs under /work/out.
  */
-import { createWriteStream, mkdirSync, readFileSync, writeFileSync, existsSync } from "node:fs";
+import { mkdirSync, readFileSync, writeFileSync, existsSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { chromium } from "playwright";
 
