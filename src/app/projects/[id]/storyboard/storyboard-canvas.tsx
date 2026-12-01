@@ -6,6 +6,7 @@ import {
   MarkerType,
   MiniMap,
   ReactFlow,
+  type EdgeMouseHandler,
   type EdgeTypes,
   type NodeMouseHandler,
   type NodeTypes,
@@ -49,6 +50,7 @@ export function StoryboardCanvas({
 }) {
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [activeStateId, setActiveStateId] = useState<string | null>(null);
+  const [hoveredEdgeId, setHoveredEdgeId] = useState<string | null>(null);
 
   const byId = useMemo(
     () => new Map(screens.map((s) => [s.id, s])),
@@ -116,17 +118,18 @@ export function StoryboardCanvas({
           },
           style: {
             stroke: EDGE_STROKE,
-            strokeWidth: 1.5,
-            opacity: 0.72,
+            strokeWidth: hoveredEdgeId === e.id ? 2 : 1.5,
+            opacity: hoveredEdgeId === e.id ? 0.95 : 0.72,
           },
           data: {
             label: e.label ?? e.kind,
             sourceFile: e.sourceFile,
             sourceLine: e.sourceLine,
             kind: e.kind,
+            emphasized: hoveredEdgeId === e.id,
           },
         })),
-    [edges, byId],
+    [edges, byId, hoveredEdgeId],
   );
 
   const selectedScreen = selectedId ? byId.get(selectedId) ?? null : null;
@@ -177,6 +180,17 @@ export function StoryboardCanvas({
     setActiveStateId(null);
   }, []);
 
+  const onEdgeMouseEnter = useCallback<EdgeMouseHandler<LabeledFlowEdge>>(
+    (_event, edge) => {
+      setHoveredEdgeId(edge.id);
+    },
+    [],
+  );
+
+  const onEdgeMouseLeave = useCallback<EdgeMouseHandler<LabeledFlowEdge>>(() => {
+    setHoveredEdgeId(null);
+  }, []);
+
   if (positions.length === 0) {
     return (
       <p className="text-sm text-muted">
@@ -211,12 +225,15 @@ export function StoryboardCanvas({
           edgeTypes={edgeTypes}
           onNodeClick={onNodeClick}
           onPaneClick={onPaneClick}
+          onEdgeMouseEnter={onEdgeMouseEnter}
+          onEdgeMouseLeave={onEdgeMouseLeave}
           fitView
           fitViewOptions={{ padding: 0.28 }}
           minZoom={0.15}
           maxZoom={1.75}
           panOnScroll
           zoomOnScroll
+          zoomOnPinch
           panOnDrag
           selectionOnDrag={false}
           nodesDraggable={!readOnly}

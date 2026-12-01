@@ -13,6 +13,8 @@ export type LabeledEdgeData = {
   sourceFile?: string | null;
   sourceLine?: number | null;
   kind?: string;
+  /** When true (path hovered), reveal the soft label + source tip. */
+  emphasized?: boolean;
 };
 
 export type LabeledFlowEdge = Edge<LabeledEdgeData, "labeled">;
@@ -47,6 +49,7 @@ export function LabeledEdge({
     data?.sourceFile != null
       ? `${data.sourceFile}${data.sourceLine != null ? `:${data.sourceLine}` : ""}`
       : null;
+  const emphasized = Boolean(data?.emphasized);
 
   return (
     <>
@@ -58,23 +61,27 @@ export function LabeledEdge({
           ...style,
           strokeLinecap: "round",
         }}
-        interactionWidth={28}
+        interactionWidth={36}
       />
       {label || hover ? (
         <EdgeLabelRenderer>
           <div
-            className="nodrag nopan group pointer-events-auto absolute origin-center"
+            className="nodrag nopan pointer-events-none absolute origin-center"
             style={{
               transform: `translate(-50%, -50%) translate(${labelX}px,${labelY}px)`,
             }}
           >
-            {/* Always-present soft hit target; label fades in on hover. */}
-            <div className="relative flex h-8 min-w-[4.5rem] items-center justify-center rounded-md px-1">
-              <span className="rounded-md border border-transparent bg-transparent px-2 py-0.5 font-mono text-[10px] text-[#b8b3a6] opacity-0 transition-all duration-150 group-hover:border-[#3a4050] group-hover:bg-[#141820]/95 group-hover:opacity-100">
+            <div
+              className={[
+                "relative flex items-center justify-center rounded-md transition-opacity duration-150",
+                emphasized ? "opacity-100" : "opacity-0",
+              ].join(" ")}
+            >
+              <span className="rounded-md border border-[#3a4050] bg-[#141820]/95 px-2 py-0.5 font-mono text-[10px] text-[#b8b3a6] shadow-sm">
                 {label || "link"}
               </span>
-              {hover ? (
-                <span className="pointer-events-none absolute top-full left-1/2 z-10 mt-1.5 hidden -translate-x-1/2 whitespace-nowrap rounded-md border border-[#2e3340] bg-[#0e1218] px-2 py-1 font-mono text-[10px] text-[#e8c26a] group-hover:block">
+              {emphasized && hover ? (
+                <span className="pointer-events-none absolute top-full left-1/2 z-10 mt-1.5 -translate-x-1/2 whitespace-nowrap rounded-md border border-[#2e3340] bg-[#0e1218] px-2 py-1 font-mono text-[10px] text-[#e8c26a]">
                   {hover}
                 </span>
               ) : null}
