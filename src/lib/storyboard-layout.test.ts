@@ -70,7 +70,7 @@ describe("storyboard-layout helpers", () => {
     const laid = layoutStoryboard(screens, edges);
     const byId = Object.fromEntries(laid.map((n) => [n.id, n]));
     const gap = byId.about.position.x - byId.home.position.x;
-    // Frame width (320) + ranksep (~220) should leave generous space.
-    assert.ok(gap >= 480, `expected roomy gap, got ${gap}`);
+    // Frame width (320) + ranksep (~280) should leave generous space.
+    assert.ok(gap >= 540, `expected roomy gap, got ${gap}`);
   });
 });

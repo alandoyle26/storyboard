@@ -45,6 +45,13 @@ a {
   background: #101218;
 }
 
+/* Screen-space dotted board (does not shrink away when zoomed out). */
+.storyboard-flow .react-flow__pane {
+  background-color: #101218;
+  background-image: radial-gradient(#5a6270 1.35px, transparent 1.35px);
+  background-size: 18px 18px;
+}
+
 .react-flow__controls-button {
   border-bottom-color: var(--line) !important;
 }

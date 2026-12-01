@@ -71,10 +71,10 @@ export function layoutStoryboard(
   g.setGraph({
     rankdir: "LR",
     // Roomy board spacing — not a tight film strip.
-    nodesep: 112,
-    ranksep: 220,
-    marginx: 64,
-    marginy: 64,
+    nodesep: 140,
+    ranksep: 280,
+    marginx: 80,
+    marginy: 80,
   });
 
   const ids = new Set(nodes.map((n) => n.id));
@@ -148,7 +148,7 @@ export function layoutStoryboard(
 }
 
 function rankGap(): number {
-  return 220;
+  return 280;
 }
 
 /**

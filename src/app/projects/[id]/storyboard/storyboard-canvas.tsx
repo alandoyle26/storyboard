@@ -2,8 +2,6 @@
 
 import { useCallback, useMemo, useState } from "react";
 import {
-  Background,
-  BackgroundVariant,
   Controls,
   MarkerType,
   MiniMap,
@@ -29,8 +27,7 @@ const nodeTypes = { filmFrame: FilmFrameNodeView } satisfies NodeTypes;
 const edgeTypes = { labeled: LabeledEdge } satisfies EdgeTypes;
 
 const BOARD_BG = "#101218";
-const DOT_COLOR = "#2a2f3a";
-const EDGE_STROKE = "#4a5160";
+const EDGE_STROKE = "#5a6270";
 
 function displayTitle(screen: StoryboardScreen): string {
   if (screen.title && screen.title !== screen.routePath) return screen.title;
@@ -205,8 +202,8 @@ export function StoryboardCanvas({
   ) : null;
 
   return (
-    <div className="storyboard-board flex h-[min(82vh,900px)] w-full flex-col overflow-hidden rounded-2xl border border-[#2a2e38]/80 bg-[#101218] shadow-[inset_0_1px_0_rgba(255,255,255,0.03)] md:flex-row">
-      <div className="relative min-h-[52%] min-w-0 flex-1">
+    <div className="storyboard-board flex h-[min(86vh,960px)] w-full flex-col overflow-hidden rounded-2xl border border-[#2a2e38]/80 bg-[#101218] shadow-[inset_0_1px_0_rgba(255,255,255,0.03)] md:flex-row">
+      <div className="relative min-h-[56%] min-w-0 flex-1">
         <ReactFlow
           nodes={nodes}
           edges={flowEdges}
@@ -230,26 +227,21 @@ export function StoryboardCanvas({
           className="storyboard-flow"
           style={{ background: BOARD_BG }}
         >
-          <Background
-            id="board-dots"
-            variant={BackgroundVariant.Dots}
-            gap={22}
-            size={1.35}
-            color={DOT_COLOR}
-          />
           <Controls
             showInteractive={false}
             position="bottom-left"
             className="!m-3 !overflow-hidden !rounded-xl !border-[#2a2e38] !bg-[#161a22]/95 !shadow-none [&>button]:!border-[#2a2e38] [&>button]:!bg-transparent [&>button]:!fill-[#c9c4b8]"
           />
-          <MiniMap
-            pannable
-            zoomable
-            position="bottom-right"
-            nodeColor="#2a3140"
-            maskColor="rgba(10,12,16,0.72)"
-            className="!m-3 !overflow-hidden !rounded-xl !border-[#2a2e38] !bg-[#141820]/90"
-          />
+          {!panelScreen ? (
+            <MiniMap
+              pannable
+              zoomable
+              position="bottom-right"
+              nodeColor="#2a3140"
+              maskColor="rgba(10,12,16,0.72)"
+              className="!m-3 !overflow-hidden !rounded-xl !border-[#2a2e38] !bg-[#141820]/90"
+            />
+          ) : null}
         </ReactFlow>
       </div>
 
