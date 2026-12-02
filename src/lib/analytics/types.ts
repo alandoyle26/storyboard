@@ -58,11 +58,36 @@ export type TopPathStat = {
   count: number;
 };
 
+/** Canvas heat: traversal volume for a directed edge. */
+export type EdgeHeatStat = {
+  fromScreenId: string;
+  toScreenId: string;
+  edgeId: string | null;
+  count: number;
+  /** Share of all edge traversals (0–1). */
+  share: number;
+  /** Share of outbound traffic from `fromScreenId` (0–1). */
+  fromShare: number;
+};
+
+/** Canvas heat: focus + connector traffic for a screen. */
+export type ScreenHeatStat = {
+  screenId: string;
+  routePath: string | null;
+  focusCount: number;
+  inbound: number;
+  outbound: number;
+};
+
 export type AnalyticsSummary = {
   projectId: string;
   views: number;
   uniqueViewers: number;
   topScreens: TopScreenStat[];
   topPaths: TopPathStat[];
+  /** Directed edge traverse counts for path heat on the canvas. */
+  edgeHeat: EdgeHeatStat[];
+  /** Per-screen focus + inbound/outbound traverse totals. */
+  screenHeat: ScreenHeatStat[];
   source: "prisma" | "memory";
 };

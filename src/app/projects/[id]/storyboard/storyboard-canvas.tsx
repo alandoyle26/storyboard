@@ -23,6 +23,13 @@ import {
   fetchAnalyticsSummary,
   postAnalyticsEvents,
 } from "@/lib/analytics/client";
+import {
+  edgeHeatLookup,
+  heatStroke,
+  heatStrokeWidth,
+  maxEdgeShare,
+  screenHeatLookup,
+} from "@/lib/analytics/heat";
 import type { AnalyticsSummary } from "@/lib/analytics/types";
 import { AnalyticsPanel } from "./analytics-panel";
 import { FilmFrameNodeView, type FilmFrameNode } from "./film-frame-node";
@@ -88,6 +95,20 @@ export function StoryboardCanvas({
     [screens, edges],
   );
 
+  const heatByEdge = useMemo(
+    () => edgeHeatLookup(analyticsSummary?.edgeHeat ?? []),
+    [analyticsSummary],
+  );
+  const heatByScreen = useMemo(
+    () => screenHeatLookup(analyticsSummary?.screenHeat ?? []),
+    [analyticsSummary],
+  );
+  const hottestShare = useMemo(
+    () => maxEdgeShare(analyticsSummary?.edgeHeat ?? []),
+    [analyticsSummary],
+  );
+  const heatEnabled = showAnalytics && Boolean(analyticsSummary);
+
   const loadAnalytics = useCallback(async () => {
     if (!showAnalytics) return;
     setAnalyticsLoading(true);
@@ -103,15 +124,16 @@ export function StoryboardCanvas({
   }, [project.id]);
 
   useEffect(() => {
-    if (showAnalytics && analyticsOpen) {
+    if (showAnalytics) {
       void loadAnalytics();
     }
-  }, [showAnalytics, analyticsOpen, loadAnalytics]);
+  }, [showAnalytics, loadAnalytics]);
 
   const nodes: FilmFrameNode[] = useMemo(
     () =>
       positions.map((pos) => {
         const screen = byId.get(pos.id)!;
+        const heat = heatByScreen.get(screen.id);
         return {
           id: screen.id,
           type: "filmFrame",
@@ -129,11 +151,15 @@ export function StoryboardCanvas({
             renderStatus: screen.renderStatus,
             renderError: screen.renderError,
             kind: screen.kind,
+            heatEnabled,
+            heatSelected: heatEnabled && selectedId === screen.id,
+            inboundCount: heat?.inbound ?? 0,
+            outboundCount: heat?.outbound ?? 0,
           },
           selected: selectedId === screen.id,
         };
       }),
-    [positions, byId, project.id, selectedId],
+    [positions, byId, project.id, selectedId, heatEnabled, heatByScreen],
   );
 
   const flowEdges: LabeledFlowEdge[] = useMemo(
@@ -150,31 +176,69 @@ export function StoryboardCanvas({
             (to.kind === "page" || to.kind === "overlay")
           );
         })
-        .map((e) => ({
-          id: e.id,
-          type: "labeled" as const,
-          source: e.fromScreenId,
-          target: e.toScreenId!,
-          markerEnd: {
-            type: MarkerType.ArrowClosed,
-            width: 10,
-            height: 10,
-            color: EDGE_STROKE,
-          },
-          style: {
-            stroke: EDGE_STROKE,
-            strokeWidth: hoveredEdgeId === e.id ? 2 : 1.35,
-            opacity: hoveredEdgeId === e.id ? 0.95 : 0.78,
-          },
-          data: {
-            label: e.label ?? e.kind,
-            sourceFile: e.sourceFile,
-            sourceLine: e.sourceLine,
-            kind: e.kind,
-            emphasized: hoveredEdgeId === e.id,
-          },
-        })),
-    [edges, byId, hoveredEdgeId],
+        .map((e) => {
+          const to = byId.get(e.toScreenId!)!;
+          const heat =
+            heatByEdge.get(e.id) ??
+            heatByEdge.get(`${e.fromScreenId}>${e.toScreenId}`);
+          const share = heat?.share ?? 0;
+          const stroke = heatEnabled
+            ? heatStroke(share, hottestShare)
+            : EDGE_STROKE;
+          const width = heatEnabled
+            ? heatStrokeWidth(share, hottestShare)
+            : hoveredEdgeId === e.id
+              ? 2
+              : 1.35;
+          const isOutgoingFromSelected =
+            Boolean(selectedId) && e.fromScreenId === selectedId;
+          const dimmed =
+            heatEnabled && Boolean(selectedId) && !isOutgoingFromSelected;
+
+          return {
+            id: e.id,
+            type: "labeled" as const,
+            source: e.fromScreenId,
+            target: e.toScreenId!,
+            markerEnd: {
+              type: MarkerType.ArrowClosed,
+              width: 10,
+              height: 10,
+              color: stroke,
+            },
+            style: {
+              stroke,
+              strokeWidth:
+                hoveredEdgeId === e.id ? Math.max(width, 2.2) : width,
+              opacity: hoveredEdgeId === e.id && !dimmed ? 0.98 : 0.82,
+            },
+            data: {
+              label: e.label ?? e.kind,
+              sourceFile: e.sourceFile,
+              sourceLine: e.sourceLine,
+              kind: e.kind,
+              emphasized: hoveredEdgeId === e.id,
+              heatEnabled,
+              traverseCount: heat?.count ?? 0,
+              heatShare: share,
+              nextPercent:
+                heatEnabled && isOutgoingFromSelected
+                  ? (heat?.fromShare ?? 0)
+                  : null,
+              toTitle: displayTitle(to),
+              dimmed,
+            },
+          };
+        }),
+    [
+      edges,
+      byId,
+      hoveredEdgeId,
+      heatEnabled,
+      heatByEdge,
+      hottestShare,
+      selectedId,
+    ],
   );
 
   const selectedScreen = selectedId ? byId.get(selectedId) ?? null : null;
@@ -211,6 +275,22 @@ export function StoryboardCanvas({
         };
       });
   }, [edges, selectedScreen, byId]);
+
+  const outgoingHeat = useMemo(() => {
+    if (!heatEnabled || !selectedScreen) return undefined;
+    return outgoing.map((edge) => ({
+      ...edge,
+      heat:
+        heatByEdge.get(edge.id) ??
+        (edge.toScreenId
+          ? heatByEdge.get(`${edge.fromScreenId}>${edge.toScreenId}`) ?? null
+          : null),
+    }));
+  }, [heatEnabled, selectedScreen, outgoing, heatByEdge]);
+
+  const selectedScreenHeat = selectedScreen
+    ? heatByScreen.get(selectedScreen.id) ?? null
+    : null;
 
   const onNodeClick = useCallback<NodeMouseHandler<FilmFrameNode>>(
     (_event, node) => {
@@ -289,6 +369,9 @@ export function StoryboardCanvas({
       activeStateId={activeStateId}
       onSelectState={setActiveStateId}
       outgoing={outgoing}
+      outgoingHeat={outgoingHeat}
+      screenHeat={selectedScreenHeat}
+      maxHeatShare={hottestShare}
       onClose={onPaneClick}
       readOnly={readOnly}
     />
@@ -316,7 +399,7 @@ export function StoryboardCanvas({
     <div className="storyboard-board flex h-[min(86vh,960px)] w-full flex-col overflow-hidden rounded-md border border-[#2a2e38]/80 bg-[#12141a] shadow-[inset_0_1px_0_rgba(255,255,255,0.03)] md:flex-row">
       <div className="relative min-h-[56%] min-w-0 flex-1">
         {showAnalytics ? (
-          <div className="pointer-events-none absolute top-3 left-14 z-10">
+          <div className="pointer-events-none absolute top-3 left-14 z-10 flex gap-2">
             <button
               type="button"
               onClick={() => {
@@ -333,6 +416,11 @@ export function StoryboardCanvas({
             >
               Analytics
             </button>
+            {heatEnabled ? (
+              <span className="pointer-events-none rounded-xl border border-[#2a6b4a]/60 bg-[#0e1a14]/90 px-2.5 py-1.5 font-mono text-[10px] tracking-wide text-[#7ddea8] uppercase">
+                Path heat
+              </span>
+            ) : null}
           </div>
         ) : null}
         <ReactFlow

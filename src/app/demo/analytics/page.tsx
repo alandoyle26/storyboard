@@ -125,9 +125,10 @@ export default function DemoAnalyticsPage() {
             {project.repoFullName}
           </h1>
           <p className="mt-2 max-w-2xl text-sm text-muted">
-            Seeded flow views and top paths — no Auth or Postgres required.
-            Click <span className="text-accent">Analytics</span> on the board,
-            or select frames to record a live path.
+            Seeded path heat on the canvas (~300 Home exits, 70% → About) — no
+            Auth or Postgres required. Green cables scale by traffic; click a
+            frame for next-% labels and drawer heat, or open{" "}
+            <span className="text-accent">Analytics</span> for the summary panel.
           </p>
         </div>
         <Link href="/" className="text-sm text-muted underline">

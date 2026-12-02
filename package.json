@@ -7,7 +7,7 @@
     "build": "prisma generate && next build",
     "start": "next start",
     "lint": "eslint",
-    "test": "tsx --test src/lib/framework.test.ts src/lib/map-project.test.ts src/lib/render-project.test.ts src/lib/storyboard-layout.test.ts src/lib/analytics/aggregate.test.ts && npm run test -w @storyboard/analyzer && npm run test -w @storyboard/sandbox",
+    "test": "tsx --test src/lib/framework.test.ts src/lib/map-project.test.ts src/lib/render-project.test.ts src/lib/storyboard-layout.test.ts src/lib/analytics/aggregate.test.ts src/lib/analytics/heat.test.ts && npm run test -w @storyboard/analyzer && npm run test -w @storyboard/sandbox",
     "db:generate": "prisma generate",
     "db:push": "prisma db push",
     "postinstall": "prisma generate",
