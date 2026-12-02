@@ -74,18 +74,18 @@ describe("summarizeSessions", () => {
     const home = "demo-analytics-home";
     const about = "demo-analytics-about";
     const post = "demo-analytics-post";
-    const settings = "demo-analytics-settings";
+    const post2 = "demo-analytics-post-2";
     const sessions = buildDemoSeedSessions("demo-analytics", [
       home,
       about,
       post,
-      settings,
+      post2,
     ]);
     const routes = new Map([
       [home, "/"],
       [about, "/about"],
       [post, "/posts/[id]"],
-      [settings, "/settings"],
+      [post2, "/posts/2"],
     ]);
 
     const summary = summarizeSessions(

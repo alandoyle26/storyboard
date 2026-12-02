@@ -236,7 +236,7 @@ export function buildDemoSeedSessions(
   screenIds: string[],
 ): StoredFlowSession[] {
   const now = Date.now();
-  const [home, about, post, settings] = screenIds;
+  const [home, about, post, post2] = screenIds;
   const mk = (
     id: string,
     visitorKey: string,
@@ -338,15 +338,15 @@ export function buildDemoSeedSessions(
     );
   }
 
-  // Home → Settings (10%)
+  // Home → /posts/2 (10%) — real next-app route (no /settings in that app)
   for (let i = 0; i < 30; i++) {
     const base = 500_000 - i * 40;
     sessions.push(
-      mk(`demo-sess-settings-${i}`, `visitor-settings-${i}`, [
+      mk(`demo-sess-post2-${i}`, `visitor-post2-${i}`, [
         open(base),
         focus(home, 0, base - 500),
-        traverse(home, settings, 1, base - 1000),
-        focus(settings, 1, base - 1500),
+        traverse(home, post2, 1, base - 1000),
+        focus(post2, 1, base - 1500),
       ]),
     );
   }

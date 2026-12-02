@@ -16,13 +16,13 @@ const DEMO_ROUTES: Record<string, Array<[string, string]>> = {
     ["demo-analytics-home", "/"],
     ["demo-analytics-about", "/about"],
     ["demo-analytics-post", "/posts/[id]"],
-    ["demo-analytics-settings", "/settings"],
+    ["demo-analytics-post-2", "/posts/2"],
   ],
   "demo-project-viewer": [
     ["demo-screen-home", "/"],
     ["demo-screen-about", "/about"],
     ["demo-screen-post", "/posts/[id]"],
-    ["demo-screen-failed", "/settings"],
+    ["demo-screen-post-2", "/posts/2"],
   ],
 };
 
