@@ -32,7 +32,7 @@ export default async function PublicStoryboardPage({
   ).length;
 
   return (
-    <main className="mx-auto min-h-screen w-full max-w-[1400px] px-4 py-8 md:px-6 md:py-10">
+    <main className="mx-auto min-h-screen w-full max-w-[1600px] px-3 py-6 md:px-5 md:py-8">
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
           <p className="text-[11px] tracking-[0.28em] text-muted uppercase">

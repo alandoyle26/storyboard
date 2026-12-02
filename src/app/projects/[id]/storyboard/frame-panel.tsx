@@ -53,8 +53,8 @@ export function FramePanel({
   ];
 
   return (
-    <aside className="flex h-full w-full max-w-md flex-col border-l border-line bg-[#101218]/95 backdrop-blur-sm">
-      <div className="flex items-start justify-between gap-3 border-b border-line px-5 py-4">
+    <aside className="flex h-full w-full max-w-md flex-col border-l border-[#2a2e38]/90 bg-[#12151c]/96 backdrop-blur-md">
+      <div className="flex items-start justify-between gap-3 border-b border-[#2a2e38]/90 px-5 py-4">
         <div className="min-w-0">
           <p className="text-[11px] tracking-[0.22em] text-muted uppercase">
             Frame
@@ -101,7 +101,7 @@ export function FramePanel({
           </div>
         ) : null}
 
-        <div className="overflow-hidden border border-line bg-[#0a0b0e]">
+        <div className="overflow-hidden rounded-xl border border-[#2a2e38] bg-[#0a0b0e] shadow-[0_8px_24px_rgba(0,0,0,0.25)]">
           <div className="relative aspect-[16/10] w-full">
             {screenshotSrc && !failed ? (
               // eslint-disable-next-line @next/next/no-img-element

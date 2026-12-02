@@ -3,7 +3,7 @@
 import {
   BaseEdge,
   EdgeLabelRenderer,
-  getBezierPath,
+  getSmoothStepPath,
   type Edge,
   type EdgeProps,
 } from "@xyflow/react";
@@ -13,10 +13,15 @@ export type LabeledEdgeData = {
   sourceFile?: string | null;
   sourceLine?: number | null;
   kind?: string;
+  /** When true (path hovered), reveal the soft label + source tip. */
+  emphasized?: boolean;
 };
 
 export type LabeledFlowEdge = Edge<LabeledEdgeData, "labeled">;
 
+/**
+ * Soft board connectors: quiet by default, label + source reveal on hover.
+ */
 export function LabeledEdge({
   id,
   sourceX,
@@ -29,13 +34,14 @@ export function LabeledEdge({
   markerEnd,
   data,
 }: EdgeProps<LabeledFlowEdge>) {
-  const [edgePath, labelX, labelY] = getBezierPath({
+  const [edgePath, labelX, labelY] = getSmoothStepPath({
     sourceX,
     sourceY,
     targetX,
     targetY,
     sourcePosition,
     targetPosition,
+    borderRadius: 18,
   });
 
   const label = data?.label || data?.kind || "";
@@ -43,24 +49,39 @@ export function LabeledEdge({
     data?.sourceFile != null
       ? `${data.sourceFile}${data.sourceLine != null ? `:${data.sourceLine}` : ""}`
       : null;
+  const emphasized = Boolean(data?.emphasized);
 
   return (
     <>
-      <BaseEdge id={id} path={edgePath} markerEnd={markerEnd} style={style} />
+      <BaseEdge
+        id={id}
+        path={edgePath}
+        markerEnd={markerEnd}
+        style={{
+          ...style,
+          strokeLinecap: "round",
+        }}
+        interactionWidth={36}
+      />
       {label || hover ? (
         <EdgeLabelRenderer>
           <div
-            className="nodrag nopan group pointer-events-auto absolute origin-center"
+            className="nodrag nopan pointer-events-none absolute origin-center"
             style={{
-              transform: `translate(-50%, -50%) translate(${labelX}px, ${labelY}px)`,
+              transform: `translate(-50%, -50%) translate(${labelX}px,${labelY}px)`,
             }}
           >
-            <div className="relative">
-              <span className="border border-line bg-[#14161c]/95 px-1.5 py-0.5 font-mono text-[10px] text-[#b8b3a6]">
-                {label}
+            <div
+              className={[
+                "relative flex items-center justify-center rounded-md transition-opacity duration-150",
+                emphasized ? "opacity-100" : "opacity-0",
+              ].join(" ")}
+            >
+              <span className="rounded-md border border-[#3a4050] bg-[#141820]/95 px-2 py-0.5 font-mono text-[10px] text-[#b8b3a6] shadow-sm">
+                {label || "link"}
               </span>
-              {hover ? (
-                <span className="pointer-events-none absolute top-full left-1/2 z-10 mt-1 hidden -translate-x-1/2 whitespace-nowrap border border-line bg-[#0e1014] px-2 py-1 font-mono text-[10px] text-accent group-hover:block">
+              {emphasized && hover ? (
+                <span className="pointer-events-none absolute top-full left-1/2 z-10 mt-1.5 -translate-x-1/2 whitespace-nowrap rounded-md border border-[#2e3340] bg-[#0e1218] px-2 py-1 font-mono text-[10px] text-[#e8c26a]">
                   {hover}
                 </span>
               ) : null}

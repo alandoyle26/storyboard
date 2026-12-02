@@ -2,10 +2,11 @@
 
 import { useCallback, useMemo, useState } from "react";
 import {
-  Background,
   Controls,
   MarkerType,
+  MiniMap,
   ReactFlow,
+  type EdgeMouseHandler,
   type EdgeTypes,
   type NodeMouseHandler,
   type NodeTypes,
@@ -25,6 +26,9 @@ import type { StoryboardEdge, StoryboardProject, StoryboardScreen } from "./type
 
 const nodeTypes = { filmFrame: FilmFrameNodeView } satisfies NodeTypes;
 const edgeTypes = { labeled: LabeledEdge } satisfies EdgeTypes;
+
+const BOARD_BG = "#101218";
+const EDGE_STROKE = "#5a6270";
 
 function displayTitle(screen: StoryboardScreen): string {
   if (screen.title && screen.title !== screen.routePath) return screen.title;
@@ -46,6 +50,7 @@ export function StoryboardCanvas({
 }) {
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [activeStateId, setActiveStateId] = useState<string | null>(null);
+  const [hoveredEdgeId, setHoveredEdgeId] = useState<string | null>(null);
 
   const byId = useMemo(
     () => new Map(screens.map((s) => [s.id, s])),
@@ -107,19 +112,24 @@ export function StoryboardCanvas({
           target: e.toScreenId!,
           markerEnd: {
             type: MarkerType.ArrowClosed,
-            width: 14,
-            height: 14,
-            color: "#6e6a62",
+            width: 12,
+            height: 12,
+            color: EDGE_STROKE,
           },
-          style: { stroke: "#6e6a62", strokeWidth: 1.25 },
+          style: {
+            stroke: EDGE_STROKE,
+            strokeWidth: hoveredEdgeId === e.id ? 2 : 1.5,
+            opacity: hoveredEdgeId === e.id ? 0.95 : 0.72,
+          },
           data: {
             label: e.label ?? e.kind,
             sourceFile: e.sourceFile,
             sourceLine: e.sourceLine,
             kind: e.kind,
+            emphasized: hoveredEdgeId === e.id,
           },
         })),
-    [edges, byId],
+    [edges, byId, hoveredEdgeId],
   );
 
   const selectedScreen = selectedId ? byId.get(selectedId) ?? null : null;
@@ -170,6 +180,17 @@ export function StoryboardCanvas({
     setActiveStateId(null);
   }, []);
 
+  const onEdgeMouseEnter = useCallback<EdgeMouseHandler<LabeledFlowEdge>>(
+    (_event, edge) => {
+      setHoveredEdgeId(edge.id);
+    },
+    [],
+  );
+
+  const onEdgeMouseLeave = useCallback<EdgeMouseHandler<LabeledFlowEdge>>(() => {
+    setHoveredEdgeId(null);
+  }, []);
+
   if (positions.length === 0) {
     return (
       <p className="text-sm text-muted">
@@ -195,8 +216,8 @@ export function StoryboardCanvas({
   ) : null;
 
   return (
-    <div className="flex h-[min(78vh,820px)] w-full flex-col overflow-hidden border border-line bg-[#0b0c0f] md:flex-row">
-      <div className="relative min-h-[48%] min-w-0 flex-1">
+    <div className="storyboard-board flex h-[min(86vh,960px)] w-full flex-col overflow-hidden rounded-2xl border border-[#2a2e38]/80 bg-[#101218] shadow-[inset_0_1px_0_rgba(255,255,255,0.03)] md:flex-row">
+      <div className="relative min-h-[56%] min-w-0 flex-1">
         <ReactFlow
           nodes={nodes}
           edges={flowEdges}
@@ -204,28 +225,47 @@ export function StoryboardCanvas({
           edgeTypes={edgeTypes}
           onNodeClick={onNodeClick}
           onPaneClick={onPaneClick}
+          onEdgeMouseEnter={onEdgeMouseEnter}
+          onEdgeMouseLeave={onEdgeMouseLeave}
           fitView
-          fitViewOptions={{ padding: 0.18 }}
-          minZoom={0.25}
-          maxZoom={1.5}
+          fitViewOptions={{ padding: 0.28 }}
+          minZoom={0.15}
+          maxZoom={1.75}
+          panOnScroll
+          zoomOnScroll
+          zoomOnPinch
+          panOnDrag
+          selectionOnDrag={false}
           nodesDraggable={!readOnly}
           nodesConnectable={false}
           elementsSelectable
           proOptions={{ hideAttribution: true }}
           defaultEdgeOptions={{ type: "labeled" }}
+          className="storyboard-flow"
+          style={{ background: BOARD_BG }}
         >
-          <Background gap={28} color="#1a1d26" size={1} />
           <Controls
             showInteractive={false}
-            className="!border-line !bg-[#14161c] !shadow-none [&>button]:!border-line [&>button]:!bg-[#14161c] [&>button]:!fill-[#c9c4b8]"
+            position="bottom-left"
+            className="!m-3 !overflow-hidden !rounded-xl !border-[#2a2e38] !bg-[#161a22]/95 !shadow-none [&>button]:!border-[#2a2e38] [&>button]:!bg-transparent [&>button]:!fill-[#c9c4b8]"
           />
+          {!panelScreen ? (
+            <MiniMap
+              pannable
+              zoomable
+              position="bottom-right"
+              nodeColor="#2a3140"
+              maskColor="rgba(10,12,16,0.72)"
+              className="!m-3 !overflow-hidden !rounded-xl !border-[#2a2e38] !bg-[#141820]/90"
+            />
+          ) : null}
         </ReactFlow>
       </div>
 
       {panel ? (
         <>
           <div className="hidden w-[380px] shrink-0 md:block">{panel}</div>
-          <div className="max-h-[48%] shrink-0 overflow-hidden border-t border-line md:hidden">
+          <div className="max-h-[48%] shrink-0 overflow-hidden border-t border-[#2a2e38] md:hidden">
             {panel}
           </div>
         </>
