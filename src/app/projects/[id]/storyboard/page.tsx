@@ -79,6 +79,7 @@ export default async function ProjectStoryboardPage({
 
       <section className="mt-8">
         <StoryboardView
+          showAnalytics
           project={{
             id: project.id,
             repoFullName: project.repoFullName,

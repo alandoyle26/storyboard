@@ -87,6 +87,7 @@ model Project {
   isPublic       Boolean       @default(false)
   screens        Screen[]
   edges          Edge[]
+  flowSessions   FlowViewSession[]
   createdAt      DateTime      @default(now())
   updatedAt      DateTime      @updatedAt
 
@@ -157,4 +158,47 @@ model Edge {
   @@index([projectId])
   @@index([fromScreenId])
   @@index([toScreenId])
+}
+
+/// One browser visit to a storyboard flow (auth or public share).
+model FlowViewSession {
+  id         String          @id @default(cuid())
+  projectId  String
+  project    Project         @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  /// Opaque localStorage UUID — anonymous by default.
+  visitorKey String
+  /// Set when the visitor is signed in; never required for public shares.
+  userId     String?
+  userAgent  String?
+  startedAt  DateTime        @default(now())
+  lastSeenAt DateTime        @updatedAt
+  events     FlowViewEvent[]
+
+  @@index([projectId, startedAt])
+  @@index([projectId, visitorKey])
+}
+
+enum FlowEventType {
+  view_open
+  screen_focus
+  edge_traverse
+}
+
+/// Atomic analytics events for flow views and path traversal.
+model FlowViewEvent {
+  id           String            @id @default(cuid())
+  sessionId    String
+  session      FlowViewSession   @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+  projectId    String
+  type         FlowEventType
+  screenId     String?
+  edgeId       String?
+  fromScreenId String?
+  toScreenId   String?
+  /// Order within the session path (0-based).
+  pathIndex    Int?
+  createdAt    DateTime          @default(now())
+
+  @@index([projectId, type, createdAt])
+  @@index([sessionId, createdAt])
 }

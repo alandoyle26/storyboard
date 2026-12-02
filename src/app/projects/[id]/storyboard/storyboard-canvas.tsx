@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   Controls,
   MarkerType,
@@ -19,6 +19,12 @@ import {
   layoutStoryboard,
 } from "@/lib/storyboard-layout";
 import { browserScreenshotUrl } from "@/lib/screenshot-url";
+import {
+  fetchAnalyticsSummary,
+  postAnalyticsEvents,
+} from "@/lib/analytics/client";
+import type { AnalyticsSummary } from "@/lib/analytics/types";
+import { AnalyticsPanel } from "./analytics-panel";
 import { FilmFrameNodeView, type FilmFrameNode } from "./film-frame-node";
 import { FramePanel } from "./frame-panel";
 import { LabeledEdge, type LabeledFlowEdge } from "./labeled-edge";
@@ -42,15 +48,25 @@ export function StoryboardCanvas({
   screens,
   edges,
   readOnly = false,
+  showAnalytics = false,
 }: {
   project: StoryboardProject;
   screens: StoryboardScreen[];
   edges: StoryboardEdge[];
   readOnly?: boolean;
+  showAnalytics?: boolean;
 }) {
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [activeStateId, setActiveStateId] = useState<string | null>(null);
   const [hoveredEdgeId, setHoveredEdgeId] = useState<string | null>(null);
+  const [analyticsOpen, setAnalyticsOpen] = useState(false);
+  const [analyticsSummary, setAnalyticsSummary] =
+    useState<AnalyticsSummary | null>(null);
+  const [analyticsLoading, setAnalyticsLoading] = useState(false);
+
+  const pathIndexRef = useRef(0);
+  const lastScreenIdRef = useRef<string | null>(null);
+  const viewRecordedRef = useRef(false);
 
   const byId = useMemo(
     () => new Map(screens.map((s) => [s.id, s])),
@@ -58,10 +74,39 @@ export function StoryboardCanvas({
   );
   const statesByParent = useMemo(() => groupStateScreens(screens), [screens]);
 
+  const edgeByPair = useMemo(() => {
+    const map = new Map<string, StoryboardEdge>();
+    for (const edge of edges) {
+      if (!edge.toScreenId) continue;
+      map.set(`${edge.fromScreenId}>${edge.toScreenId}`, edge);
+    }
+    return map;
+  }, [edges]);
+
   const positions = useMemo(
     () => layoutStoryboard(screens, edges),
     [screens, edges],
   );
+
+  const loadAnalytics = useCallback(async () => {
+    if (!showAnalytics) return;
+    setAnalyticsLoading(true);
+    const summary = await fetchAnalyticsSummary(project.id);
+    setAnalyticsSummary(summary);
+    setAnalyticsLoading(false);
+  }, [project.id, showAnalytics]);
+
+  useEffect(() => {
+    if (viewRecordedRef.current) return;
+    viewRecordedRef.current = true;
+    void postAnalyticsEvents(project.id, [{ type: "view_open" }]);
+  }, [project.id]);
+
+  useEffect(() => {
+    if (showAnalytics && analyticsOpen) {
+      void loadAnalytics();
+    }
+  }, [showAnalytics, analyticsOpen, loadAnalytics]);
 
   const nodes: FilmFrameNode[] = useMemo(
     () =>
@@ -169,10 +214,37 @@ export function StoryboardCanvas({
 
   const onNodeClick = useCallback<NodeMouseHandler<FilmFrameNode>>(
     (_event, node) => {
-      setSelectedId(node.id);
+      const previousId = lastScreenIdRef.current;
+      const nextId = node.id;
+      const batch: Parameters<typeof postAnalyticsEvents>[1] = [];
+
+      if (previousId && previousId !== nextId) {
+        const edge = edgeByPair.get(`${previousId}>${nextId}`);
+        batch.push({
+          type: "edge_traverse",
+          edgeId: edge?.id ?? null,
+          fromScreenId: previousId,
+          toScreenId: nextId,
+          pathIndex: pathIndexRef.current,
+        });
+        pathIndexRef.current += 1;
+      }
+
+      batch.push({
+        type: "screen_focus",
+        screenId: nextId,
+        pathIndex: pathIndexRef.current,
+      });
+      pathIndexRef.current += 1;
+      lastScreenIdRef.current = nextId;
+
+      void postAnalyticsEvents(project.id, batch);
+
+      setSelectedId(nextId);
       setActiveStateId(null);
+      setAnalyticsOpen(false);
     },
-    [],
+    [edgeByPair, project.id],
   );
 
   const onPaneClick = useCallback(() => {
@@ -199,7 +271,14 @@ export function StoryboardCanvas({
     );
   }
 
-  const panel = panelScreen ? (
+  const showSide =
+    analyticsOpen && showAnalytics
+      ? "analytics"
+      : panelScreen
+        ? "frame"
+        : null;
+
+  const framePanel = panelScreen ? (
     <FramePanel
       projectId={project.id}
       repoFullName={project.repoFullName}
@@ -215,9 +294,47 @@ export function StoryboardCanvas({
     />
   ) : null;
 
+  const analyticsPanel = (
+    <AnalyticsPanel
+      summary={analyticsSummary}
+      loading={analyticsLoading}
+      onClose={() => setAnalyticsOpen(false)}
+      onRefresh={() => {
+        void loadAnalytics();
+      }}
+    />
+  );
+
+  const sidePanel =
+    showSide === "analytics"
+      ? analyticsPanel
+      : showSide === "frame"
+        ? framePanel
+        : null;
+
   return (
     <div className="storyboard-board flex h-[min(86vh,960px)] w-full flex-col overflow-hidden rounded-md border border-[#2a2e38]/80 bg-[#12141a] shadow-[inset_0_1px_0_rgba(255,255,255,0.03)] md:flex-row">
       <div className="relative min-h-[56%] min-w-0 flex-1">
+        {showAnalytics ? (
+          <div className="pointer-events-none absolute top-3 left-14 z-10">
+            <button
+              type="button"
+              onClick={() => {
+                setSelectedId(null);
+                setActiveStateId(null);
+                setAnalyticsOpen((open) => !open);
+              }}
+              className={[
+                "pointer-events-auto rounded-xl border px-3 py-1.5 text-xs tracking-wide uppercase",
+                analyticsOpen
+                  ? "border-accent bg-[#161a22]/95 text-accent"
+                  : "border-[#2a2e38] bg-[#161a22]/95 text-muted hover:border-accent hover:text-foreground",
+              ].join(" ")}
+            >
+              Analytics
+            </button>
+          </div>
+        ) : null}
         <ReactFlow
           nodes={nodes}
           edges={flowEdges}
@@ -249,7 +366,7 @@ export function StoryboardCanvas({
             position="bottom-left"
             className="!m-3 !overflow-hidden !rounded-[4px] !border-[#2a2e38] !bg-[#161a22]/95 !shadow-none [&>button]:!border-[#2a2e38] [&>button]:!bg-transparent [&>button]:!fill-[#c9c4b8]"
           />
-          {!panelScreen ? (
+          {!sidePanel ? (
             <MiniMap
               pannable
               zoomable
@@ -262,11 +379,11 @@ export function StoryboardCanvas({
         </ReactFlow>
       </div>
 
-      {panel ? (
+      {sidePanel ? (
         <>
-          <div className="hidden w-[380px] shrink-0 md:block">{panel}</div>
+          <div className="hidden w-[380px] shrink-0 md:block">{sidePanel}</div>
           <div className="max-h-[48%] shrink-0 overflow-hidden border-t border-[#2a2e38] md:hidden">
-            {panel}
+            {sidePanel}
           </div>
         </>
       ) : null}

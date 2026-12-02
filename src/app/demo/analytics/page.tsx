@@ -1,0 +1,149 @@
+import Link from "next/link";
+import { StoryboardView } from "@/app/projects/[id]/storyboard/storyboard-view";
+import type {
+  StoryboardEdge,
+  StoryboardProject,
+  StoryboardScreen,
+} from "@/app/projects/[id]/storyboard/types";
+
+/**
+ * DB-free analytics demo. Uses the memory analytics store + public PNGs so
+ * cloud agents without Auth/Postgres can still review the MVP UI.
+ */
+const project: StoryboardProject = {
+  id: "demo-analytics",
+  repoFullName: "alandoyle26/next-app",
+  commitSha: "abcdef0123456789abcdef0123456789abcdef01",
+  status: "partial",
+  isPublic: true,
+};
+
+const screens: StoryboardScreen[] = [
+  {
+    id: "demo-analytics-home",
+    routePath: "/",
+    filePath: "src/app/page.tsx",
+    kind: "page",
+    title: "Home",
+    caption: "Entry frame for the demo flow.",
+    screenshotUrl: "/demo-analytics/home.png",
+    renderStatus: "ok",
+    renderError: null,
+  },
+  {
+    id: "demo-analytics-about",
+    routePath: "/about",
+    filePath: "src/app/about/page.tsx",
+    kind: "page",
+    title: "About",
+    caption: null,
+    screenshotUrl: "/demo-analytics/about.png",
+    renderStatus: "ok",
+    renderError: null,
+  },
+  {
+    id: "demo-analytics-post",
+    routePath: "/posts/[id]",
+    filePath: "src/app/posts/[id]/page.tsx",
+    kind: "page",
+    title: "Post",
+    caption: null,
+    screenshotUrl: "/demo-analytics/post.png",
+    renderStatus: "ok",
+    renderError: null,
+  },
+  {
+    id: "demo-analytics-settings",
+    routePath: "/settings",
+    filePath: "src/app/settings/page.tsx",
+    kind: "page",
+    title: "Settings",
+    caption: null,
+    screenshotUrl: null,
+    renderStatus: "error",
+    renderError: "Sandbox timed out waiting for /settings",
+  },
+];
+
+const edges: StoryboardEdge[] = [
+  {
+    id: "demo-analytics-edge-home-about",
+    fromScreenId: "demo-analytics-home",
+    toScreenId: "demo-analytics-about",
+    kind: "link",
+    label: "About",
+    sourceFile: "src/components/Nav.tsx",
+    sourceLine: 18,
+  },
+  {
+    id: "demo-analytics-edge-home-post",
+    fromScreenId: "demo-analytics-home",
+    toScreenId: "demo-analytics-post",
+    kind: "link",
+    label: "Read post",
+    sourceFile: "src/app/page.tsx",
+    sourceLine: 42,
+  },
+  {
+    id: "demo-analytics-edge-about-home",
+    fromScreenId: "demo-analytics-about",
+    toScreenId: "demo-analytics-home",
+    kind: "link",
+    label: "Home",
+    sourceFile: "src/components/Nav.tsx",
+    sourceLine: 12,
+  },
+  {
+    id: "demo-analytics-edge-post-home",
+    fromScreenId: "demo-analytics-post",
+    toScreenId: "demo-analytics-home",
+    kind: "link",
+    label: "Back",
+    sourceFile: "src/app/posts/[id]/page.tsx",
+    sourceLine: 28,
+  },
+  {
+    id: "demo-analytics-edge-home-settings",
+    fromScreenId: "demo-analytics-home",
+    toScreenId: "demo-analytics-settings",
+    kind: "link",
+    label: "Settings",
+    sourceFile: "src/components/Nav.tsx",
+    sourceLine: 24,
+  },
+];
+
+export default function DemoAnalyticsPage() {
+  return (
+    <main className="mx-auto min-h-screen w-full max-w-[1400px] px-4 py-8 md:px-6 md:py-10">
+      <div className="flex flex-wrap items-end justify-between gap-4">
+        <div>
+          <p className="text-[11px] tracking-[0.28em] text-muted uppercase">
+            Analytics demo
+          </p>
+          <h1 className="mt-2 font-mono text-2xl font-semibold tracking-tight md:text-3xl">
+            {project.repoFullName}
+          </h1>
+          <p className="mt-2 max-w-2xl text-sm text-muted">
+            Seeded flow views and top paths — no Auth or Postgres required.
+            Click <span className="text-accent">Analytics</span> on the board,
+            or select frames to record a live path.
+          </p>
+        </div>
+        <Link href="/" className="text-sm text-muted underline">
+          Storyboard
+        </Link>
+      </div>
+
+      <section className="mt-8">
+        <StoryboardView
+          showAnalytics
+          readOnly
+          project={project}
+          screens={screens}
+          edges={edges}
+        />
+      </section>
+    </main>
+  );
+}

@@ -15,7 +15,9 @@ export function browserScreenshotUrl(opts: {
   if (
     raw.startsWith("http://") ||
     raw.startsWith("https://") ||
-    raw.startsWith("data:")
+    raw.startsWith("data:") ||
+    // Root-relative public assets (e.g. `/demo-analytics/home.png`)
+    (raw.startsWith("/") && !raw.startsWith("//"))
   ) {
     return raw;
   }
