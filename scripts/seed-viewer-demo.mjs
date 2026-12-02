@@ -1,5 +1,5 @@
 /**
- * Local-only seed for the FigJam-style storyboard viewer demo.
+ * Local-only seed for the storyboard viewer demo (Origami-style patches).
  * Creates a public project at /s/demo-project-viewer with next-app frames.
  *
  * Usage: node scripts/seed-viewer-demo.mjs

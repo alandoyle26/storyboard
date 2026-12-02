@@ -1,7 +1,7 @@
 /**
- * Roomy left-to-right layout for storyboard frames on an open board.
+ * Roomy left-to-right layout for storyboard patches on an open board.
  * Entry route `/` is ranked first when present; spacing stays spatial
- * (FigJam-like), not a tight film strip.
+ * (patch-editor density), not a tight film strip.
  */
 
 import dagre from "@dagrejs/dagre";
@@ -25,9 +25,9 @@ export type LaidOutNode = {
   height: number;
 };
 
-/** Frame card footprint on the board (screenshot + caption). */
-export const FRAME_WIDTH = 320;
-export const FRAME_HEIGHT = 268;
+/** Patch footprint on the board (title bar + screenshot). */
+export const FRAME_WIDTH = 300;
+export const FRAME_HEIGHT = 236;
 
 const STATE_SUFFIX_RE = /~(loading|error|not-found)$/;
 
