@@ -33,8 +33,8 @@ function statusLabel(status: string): string {
 }
 
 /**
- * FigJam-like frame card: screenshot is the surface; title/route sit below
- * as secondary board labels. Failed/pending frames keep a clear placeholder.
+ * Origami Studio–inspired patch: compact rectangle, saturated title bar,
+ * dark body with layer-style screenshot, clear circular ports. Not a sticky note.
  */
 function FilmFrameNodeComponent({ data, selected }: NodeProps<FilmFrameNode>) {
   const failed =
@@ -46,30 +46,52 @@ function FilmFrameNodeComponent({ data, selected }: NodeProps<FilmFrameNode>) {
       Boolean(data.renderError));
   const pending = data.renderStatus === "pending" && !data.screenshotSrc;
   const showImage = Boolean(data.screenshotSrc) && !failed;
+  const overlay = data.kind === "overlay";
+
+  // Header color = patch identity (Origami: color lives in the banner, body stays dark).
+  const headerTone = failed
+    ? "bg-[#8a3d3a]"
+    : pending
+      ? "bg-[#5a5f6c]"
+      : overlay
+        ? "bg-[#6b4f9a]"
+        : "bg-[#3d6ea5]";
 
   return (
-    <div
-      className={[
-        "w-[320px] select-none transition-[transform,box-shadow] duration-200",
-        selected ? "scale-[1.01]" : "",
-      ].join(" ")}
-    >
+    <div className="relative w-[300px] select-none">
       <Handle
         type="target"
         position={Position.Left}
-        className="!h-2.5 !w-2.5 !border-[#3a3f4c] !bg-[#8a8680] !opacity-40"
+        className="origami-port !-left-[5px] !h-[10px] !w-[10px] !border-[1.5px] !border-[#1a1d24] !bg-[#c9c4b8]"
       />
 
       <div
         className={[
-          "overflow-hidden rounded-xl border bg-[#161820] shadow-[0_12px_40px_rgba(0,0,0,0.35)]",
+          "overflow-hidden rounded-[4px] border bg-[#1a1d24]",
+          "shadow-[0_1px_0_rgba(255,255,255,0.04)_inset,0_4px_14px_rgba(0,0,0,0.28)]",
           selected
-            ? "border-[#e8c26a]/80 ring-1 ring-[#e8c26a]/35"
-            : "border-[#2e3340]/90",
-          data.kind === "overlay" ? "border-dashed" : "",
+            ? "border-[#e8c26a] ring-1 ring-[#e8c26a]/40"
+            : "border-[#2c313c]",
+          overlay && !selected ? "border-dashed border-[#5a4a72]" : "",
         ].join(" ")}
       >
-        <div className="relative aspect-[16/10] w-full bg-[#0c0e13]">
+        {/* Title bar */}
+        <div
+          className={[
+            "flex h-7 items-center gap-2 px-2.5",
+            headerTone,
+          ].join(" ")}
+        >
+          <p className="min-w-0 flex-1 truncate text-[12px] font-semibold tracking-tight text-white/95">
+            {data.title}
+          </p>
+          <p className="shrink-0 truncate font-mono text-[10px] text-white/70">
+            {data.routePath}
+          </p>
+        </div>
+
+        {/* Layer / content preview */}
+        <div className="relative aspect-[16/10] w-full bg-[#0e1014]">
           {showImage ? (
             // eslint-disable-next-line @next/next/no-img-element
             <img
@@ -79,16 +101,11 @@ function FilmFrameNodeComponent({ data, selected }: NodeProps<FilmFrameNode>) {
               draggable={false}
             />
           ) : (
-            <div className="flex h-full flex-col items-center justify-center gap-2.5 bg-[radial-gradient(ellipse_at_center,#1a1e28_0%,#0c0e13_70%)] px-5 text-center">
-              <div className="flex h-10 w-10 items-center justify-center rounded-lg border border-dashed border-[#3a3f4c] bg-[#12151c]/80">
-                <span className="font-mono text-[10px] tracking-[0.14em] text-[#9a968c] uppercase">
-                  {failed ? "!" : "…"}
-                </span>
-              </div>
-              <p className="font-mono text-[10px] tracking-[0.2em] text-[#9a968c] uppercase">
+            <div className="flex h-full flex-col items-center justify-center gap-2 px-4 text-center">
+              <p className="font-mono text-[10px] tracking-[0.18em] text-[#8a8680] uppercase">
                 {statusLabel(data.renderStatus)}
               </p>
-              <p className="max-w-[220px] text-xs leading-snug text-[#c9c4b8]">
+              <p className="max-w-[220px] text-[11px] leading-snug text-[#b8b3a6]">
                 {failed
                   ? data.renderError || "Could not capture this frame"
                   : pending
@@ -98,26 +115,17 @@ function FilmFrameNodeComponent({ data, selected }: NodeProps<FilmFrameNode>) {
             </div>
           )}
           {failed && data.screenshotSrc ? (
-            <div className="absolute inset-x-0 bottom-0 bg-[#1a1210]/92 px-3 py-1.5 text-[10px] text-[#e8b4a8]">
+            <div className="absolute inset-x-0 bottom-0 bg-[#1a1210]/92 px-2.5 py-1 text-[10px] text-[#e8b4a8]">
               {data.renderError || statusLabel(data.renderStatus)}
             </div>
           ) : null}
         </div>
       </div>
 
-      <div className="mt-3 px-1">
-        <p className="truncate text-[13px] font-medium tracking-tight text-[#ebe7dc]">
-          {data.title}
-        </p>
-        <p className="mt-0.5 truncate font-mono text-[11px] text-[#8a8680]">
-          {data.routePath}
-        </p>
-      </div>
-
       <Handle
         type="source"
         position={Position.Right}
-        className="!h-2.5 !w-2.5 !border-[#3a3f4c] !bg-[#8a8680] !opacity-40"
+        className="origami-port !-right-[5px] !h-[10px] !w-[10px] !border-[1.5px] !border-[#1a1d24] !bg-[#c9c4b8]"
       />
     </div>
   );

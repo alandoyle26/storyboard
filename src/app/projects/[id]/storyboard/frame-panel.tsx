@@ -53,11 +53,11 @@ export function FramePanel({
   ];
 
   return (
-    <aside className="flex h-full w-full max-w-md flex-col border-l border-[#2a2e38]/90 bg-[#12151c]/96 backdrop-blur-md">
+    <aside className="flex h-full w-full max-w-md flex-col border-l border-[#2a2e38]/90 bg-[#14161c]/96 backdrop-blur-md">
       <div className="flex items-start justify-between gap-3 border-b border-[#2a2e38]/90 px-5 py-4">
         <div className="min-w-0">
           <p className="text-[11px] tracking-[0.22em] text-muted uppercase">
-            Frame
+            Patch
           </p>
           <h2 className="mt-1 truncate text-lg font-medium tracking-tight">
             {screen.title || screen.routePath}

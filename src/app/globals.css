@@ -35,21 +35,21 @@ a {
   text-decoration: none;
 }
 
-/* Storyboard React Flow — open board / FigJam-like chrome */
+/* Storyboard React Flow — Origami-inspired patch editor chrome */
 .react-flow__attribution {
   display: none;
 }
 
 .storyboard-board .react-flow__renderer,
 .storyboard-flow {
-  background: #101218;
+  background: #12141a;
 }
 
-/* Screen-space dotted board (does not shrink away when zoomed out). */
+/* Screen-space dotted patch board (stays visible when zoomed out). */
 .storyboard-flow .react-flow__pane {
-  background-color: #101218;
-  background-image: radial-gradient(#5a6270 1.35px, transparent 1.35px);
-  background-size: 18px 18px;
+  background-color: #12141a;
+  background-image: radial-gradient(#4a5160 1.1px, transparent 1.1px);
+  background-size: 16px 16px;
 }
 
 .react-flow__controls-button {
@@ -65,6 +65,18 @@ a {
 }
 
 .react-flow__minimap-node {
-  rx: 4;
-  ry: 4;
+  rx: 2;
+  ry: 2;
+}
+
+/* Circular ports sit cleanly on patch edges */
+.storyboard-flow .origami-port.react-flow__handle {
+  border-radius: 9999px !important;
+}
+
+.storyboard-flow .react-flow__node {
+  border: none;
+  background: transparent;
+  box-shadow: none;
+  padding: 0;
 }

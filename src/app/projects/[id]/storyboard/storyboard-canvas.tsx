@@ -27,8 +27,8 @@ import type { StoryboardEdge, StoryboardProject, StoryboardScreen } from "./type
 const nodeTypes = { filmFrame: FilmFrameNodeView } satisfies NodeTypes;
 const edgeTypes = { labeled: LabeledEdge } satisfies EdgeTypes;
 
-const BOARD_BG = "#101218";
-const EDGE_STROKE = "#5a6270";
+const BOARD_BG = "#12141a";
+const EDGE_STROKE = "#6a7180";
 
 function displayTitle(screen: StoryboardScreen): string {
   if (screen.title && screen.title !== screen.routePath) return screen.title;
@@ -112,14 +112,14 @@ export function StoryboardCanvas({
           target: e.toScreenId!,
           markerEnd: {
             type: MarkerType.ArrowClosed,
-            width: 12,
-            height: 12,
+            width: 10,
+            height: 10,
             color: EDGE_STROKE,
           },
           style: {
             stroke: EDGE_STROKE,
-            strokeWidth: hoveredEdgeId === e.id ? 2 : 1.5,
-            opacity: hoveredEdgeId === e.id ? 0.95 : 0.72,
+            strokeWidth: hoveredEdgeId === e.id ? 2 : 1.35,
+            opacity: hoveredEdgeId === e.id ? 0.95 : 0.78,
           },
           data: {
             label: e.label ?? e.kind,
@@ -216,7 +216,7 @@ export function StoryboardCanvas({
   ) : null;
 
   return (
-    <div className="storyboard-board flex h-[min(86vh,960px)] w-full flex-col overflow-hidden rounded-2xl border border-[#2a2e38]/80 bg-[#101218] shadow-[inset_0_1px_0_rgba(255,255,255,0.03)] md:flex-row">
+    <div className="storyboard-board flex h-[min(86vh,960px)] w-full flex-col overflow-hidden rounded-md border border-[#2a2e38]/80 bg-[#12141a] shadow-[inset_0_1px_0_rgba(255,255,255,0.03)] md:flex-row">
       <div className="relative min-h-[56%] min-w-0 flex-1">
         <ReactFlow
           nodes={nodes}
@@ -228,7 +228,7 @@ export function StoryboardCanvas({
           onEdgeMouseEnter={onEdgeMouseEnter}
           onEdgeMouseLeave={onEdgeMouseLeave}
           fitView
-          fitViewOptions={{ padding: 0.28 }}
+          fitViewOptions={{ padding: 0.24 }}
           minZoom={0.15}
           maxZoom={1.75}
           panOnScroll
@@ -247,16 +247,16 @@ export function StoryboardCanvas({
           <Controls
             showInteractive={false}
             position="bottom-left"
-            className="!m-3 !overflow-hidden !rounded-xl !border-[#2a2e38] !bg-[#161a22]/95 !shadow-none [&>button]:!border-[#2a2e38] [&>button]:!bg-transparent [&>button]:!fill-[#c9c4b8]"
+            className="!m-3 !overflow-hidden !rounded-[4px] !border-[#2a2e38] !bg-[#161a22]/95 !shadow-none [&>button]:!border-[#2a2e38] [&>button]:!bg-transparent [&>button]:!fill-[#c9c4b8]"
           />
           {!panelScreen ? (
             <MiniMap
               pannable
               zoomable
               position="bottom-right"
-              nodeColor="#2a3140"
+              nodeColor="#3d6ea5"
               maskColor="rgba(10,12,16,0.72)"
-              className="!m-3 !overflow-hidden !rounded-xl !border-[#2a2e38] !bg-[#141820]/90"
+              className="!m-3 !overflow-hidden !rounded-[4px] !border-[#2a2e38] !bg-[#141820]/90"
             />
           ) : null}
         </ReactFlow>
