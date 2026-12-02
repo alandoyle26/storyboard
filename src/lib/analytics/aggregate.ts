@@ -1,5 +1,7 @@
 import type {
   AnalyticsSummary,
+  EdgeHeatStat,
+  ScreenHeatStat,
   StoredFlowEvent,
   StoredFlowSession,
   TopPathStat,
@@ -48,6 +50,84 @@ export function pathFromEvents(events: StoredFlowEvent[]): string[] {
   return collapsePath(ids);
 }
 
+type EdgeAccum = {
+  fromScreenId: string;
+  toScreenId: string;
+  edgeId: string | null;
+  count: number;
+};
+
+function buildEdgeHeat(edgeCounts: Map<string, EdgeAccum>): EdgeHeatStat[] {
+  let total = 0;
+  const outbound = new Map<string, number>();
+  for (const row of edgeCounts.values()) {
+    total += row.count;
+    outbound.set(
+      row.fromScreenId,
+      (outbound.get(row.fromScreenId) ?? 0) + row.count,
+    );
+  }
+
+  return [...edgeCounts.values()]
+    .map((row) => {
+      const fromTotal = outbound.get(row.fromScreenId) ?? 0;
+      return {
+        fromScreenId: row.fromScreenId,
+        toScreenId: row.toScreenId,
+        edgeId: row.edgeId,
+        count: row.count,
+        share: total > 0 ? row.count / total : 0,
+        fromShare: fromTotal > 0 ? row.count / fromTotal : 0,
+      };
+    })
+    .sort(
+      (a, b) =>
+        b.count - a.count ||
+        a.fromScreenId.localeCompare(b.fromScreenId) ||
+        a.toScreenId.localeCompare(b.toScreenId),
+    );
+}
+
+function buildScreenHeat(
+  screenCounts: Map<string, number>,
+  edgeHeat: EdgeHeatStat[],
+  routes: RouteLookup,
+): ScreenHeatStat[] {
+  const inbound = new Map<string, number>();
+  const outbound = new Map<string, number>();
+  for (const edge of edgeHeat) {
+    inbound.set(
+      edge.toScreenId,
+      (inbound.get(edge.toScreenId) ?? 0) + edge.count,
+    );
+    outbound.set(
+      edge.fromScreenId,
+      (outbound.get(edge.fromScreenId) ?? 0) + edge.count,
+    );
+  }
+
+  const ids = new Set<string>([
+    ...screenCounts.keys(),
+    ...inbound.keys(),
+    ...outbound.keys(),
+  ]);
+
+  return [...ids]
+    .map((screenId) => ({
+      screenId,
+      routePath: routes.get(screenId) ?? null,
+      focusCount: screenCounts.get(screenId) ?? 0,
+      inbound: inbound.get(screenId) ?? 0,
+      outbound: outbound.get(screenId) ?? 0,
+    }))
+    .sort(
+      (a, b) =>
+        b.focusCount - a.focusCount ||
+        b.outbound + b.inbound - (a.outbound + a.inbound) ||
+        a.screenId.localeCompare(b.screenId),
+    );
+}
+
 export function summarizeSessions(
   projectId: string,
   sessions: StoredFlowSession[],
@@ -62,6 +142,7 @@ export function summarizeSessions(
   const visitors = new Set<string>();
   const screenCounts = new Map<string, number>();
   const pathCounts = new Map<string, { screenIds: string[]; count: number }>();
+  const edgeCounts = new Map<string, EdgeAccum>();
 
   for (const session of sessions) {
     const opened = session.events.some((e) => e.type === "view_open");
@@ -76,6 +157,25 @@ export function summarizeSessions(
           event.screenId,
           (screenCounts.get(event.screenId) ?? 0) + 1,
         );
+      }
+      if (
+        event.type === "edge_traverse" &&
+        event.fromScreenId &&
+        event.toScreenId
+      ) {
+        const key = `${event.fromScreenId}>${event.toScreenId}`;
+        const existing = edgeCounts.get(key);
+        if (existing) {
+          existing.count += 1;
+          if (!existing.edgeId && event.edgeId) existing.edgeId = event.edgeId;
+        } else {
+          edgeCounts.set(key, {
+            fromScreenId: event.fromScreenId,
+            toScreenId: event.toScreenId,
+            edgeId: event.edgeId,
+            count: 1,
+          });
+        }
       }
     }
 
@@ -115,23 +215,28 @@ export function summarizeSessions(
     .sort((a, b) => b.count - a.count || a.label.localeCompare(b.label))
     .slice(0, pathLimit);
 
+  const edgeHeat = buildEdgeHeat(edgeCounts);
+  const screenHeat = buildScreenHeat(screenCounts, edgeHeat, routes);
+
   return {
     projectId,
     views,
     uniqueViewers: visitors.size,
     topScreens,
     topPaths,
+    edgeHeat,
+    screenHeat,
     source,
   };
 }
 
-/** Seed a few plausible demo sessions for UI review without live traffic. */
+/** Seed plausible demo traffic so canvas heat reads clearly (~300 home exits). */
 export function buildDemoSeedSessions(
   projectId: string,
   screenIds: string[],
 ): StoredFlowSession[] {
   const now = Date.now();
-  const [home, about, post, settings] = screenIds;
+  const [home, about, post, post2] = screenIds;
   const mk = (
     id: string,
     visitorKey: string,
@@ -195,48 +300,65 @@ export function buildDemoSeedSessions(
 
   const sessions: StoredFlowSession[] = [];
 
-  // Popular path: Home → About → Home
-  for (let i = 0; i < 5; i++) {
+  // Home → About (70% of home outbound) — many return Home
+  for (let i = 0; i < 210; i++) {
+    const base = 900_000 - i * 40;
     sessions.push(
       mk(`demo-sess-about-${i}`, `visitor-about-${i}`, [
-        open(80_000 - i * 1000),
-        focus(home, 0, 79_000 - i * 1000),
-        traverse(home, about, 1, 78_000 - i * 1000),
-        focus(about, 1, 77_500 - i * 1000),
-        traverse(about, home, 2, 76_000 - i * 1000),
-        focus(home, 2, 75_500 - i * 1000),
+        open(base),
+        focus(home, 0, base - 500),
+        traverse(home, about, 1, base - 1000),
+        focus(about, 1, base - 1500),
+        ...(i < 150
+          ? [
+              traverse(about, home, 2, base - 2000),
+              focus(home, 2, base - 2500),
+            ]
+          : []),
       ]),
     );
   }
 
-  // Home → Post
-  for (let i = 0; i < 3; i++) {
+  // Home → Post (20%)
+  for (let i = 0; i < 60; i++) {
+    const base = 700_000 - i * 40;
     sessions.push(
       mk(`demo-sess-post-${i}`, `visitor-post-${i}`, [
-        open(70_000 - i * 1000),
-        focus(home, 0, 69_000 - i * 1000),
-        traverse(home, post, 1, 68_000 - i * 1000),
-        focus(post, 1, 67_500 - i * 1000),
+        open(base),
+        focus(home, 0, base - 500),
+        traverse(home, post, 1, base - 1000),
+        focus(post, 1, base - 1500),
+        ...(i < 40
+          ? [
+              traverse(post, home, 2, base - 2000),
+              focus(home, 2, base - 2500),
+            ]
+          : []),
       ]),
     );
   }
 
-  // Home → Settings (failed frame curiosity)
-  for (let i = 0; i < 2; i++) {
+  // Home → /posts/2 (10%) — real next-app route (no /settings in that app)
+  for (let i = 0; i < 30; i++) {
+    const base = 500_000 - i * 40;
     sessions.push(
-      mk(`demo-sess-settings-${i}`, `visitor-settings-${i}`, [
-        open(60_000 - i * 1000),
-        focus(home, 0, 59_000 - i * 1000),
-        traverse(home, settings, 1, 58_000 - i * 1000),
-        focus(settings, 1, 57_500 - i * 1000),
+      mk(`demo-sess-post2-${i}`, `visitor-post2-${i}`, [
+        open(base),
+        focus(home, 0, base - 500),
+        traverse(home, post2, 1, base - 1000),
+        focus(post2, 1, base - 1500),
       ]),
     );
   }
 
   // Bounce: open only
-  sessions.push(
-    mk("demo-sess-bounce", "visitor-bounce", [open(50_000)]),
-  );
+  for (let i = 0; i < 20; i++) {
+    sessions.push(
+      mk(`demo-sess-bounce-${i}`, `visitor-bounce-${i}`, [
+        open(400_000 - i * 40),
+      ]),
+    );
+  }
 
   return sessions;
 }

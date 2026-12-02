@@ -52,13 +52,13 @@ function seedDemoMemory(projectId: string, bucket: MemoryBucket) {
           "demo-screen-home",
           "demo-screen-about",
           "demo-screen-post",
-          "demo-screen-failed",
+          "demo-screen-post-2",
         ]
       : [
           "demo-analytics-home",
           "demo-analytics-about",
           "demo-analytics-post",
-          "demo-analytics-settings",
+          "demo-analytics-post-2",
         ];
   for (const session of buildDemoSeedSessions(projectId, screenIds)) {
     bucket.sessions.set(session.id, session);

@@ -70,18 +70,22 @@ describe("pathFromEvents", () => {
 });
 
 describe("summarizeSessions", () => {
-  it("counts views, unique visitors, top screens and paths", () => {
+  it("counts views, unique visitors, top screens, paths, and edge heat", () => {
+    const home = "demo-analytics-home";
+    const about = "demo-analytics-about";
+    const post = "demo-analytics-post";
+    const post2 = "demo-analytics-post-2";
     const sessions = buildDemoSeedSessions("demo-analytics", [
-      "demo-analytics-home",
-      "demo-analytics-about",
-      "demo-analytics-post",
-      "demo-analytics-settings",
+      home,
+      about,
+      post,
+      post2,
     ]);
     const routes = new Map([
-      ["demo-analytics-home", "/"],
-      ["demo-analytics-about", "/about"],
-      ["demo-analytics-post", "/posts/[id]"],
-      ["demo-analytics-settings", "/settings"],
+      [home, "/"],
+      [about, "/about"],
+      [post, "/posts/[id]"],
+      [post2, "/posts/2"],
     ]);
 
     const summary = summarizeSessions(
@@ -91,10 +95,22 @@ describe("summarizeSessions", () => {
       "memory",
     );
 
-    assert.equal(summary.views, 11);
-    assert.equal(summary.uniqueViewers, 11);
+    // 210 + 60 + 30 + 20 bounce
+    assert.equal(summary.views, 320);
+    assert.equal(summary.uniqueViewers, 320);
     assert.ok(summary.topScreens[0]?.count >= summary.topScreens[1]?.count);
     assert.equal(summary.topPaths[0]?.label, "/ → /about → /");
-    assert.equal(summary.topPaths[0]?.count, 5);
+    assert.equal(summary.topPaths[0]?.count, 150);
+
+    const homeAbout = summary.edgeHeat.find(
+      (e) => e.fromScreenId === home && e.toScreenId === about,
+    );
+    assert.ok(homeAbout);
+    assert.equal(homeAbout!.count, 210);
+    assert.equal(homeAbout!.fromShare, 0.7);
+
+    const homeHeat = summary.screenHeat.find((s) => s.screenId === home);
+    assert.ok(homeHeat);
+    assert.equal(homeHeat!.outbound, 300);
   });
 });

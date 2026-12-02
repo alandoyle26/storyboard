@@ -14,7 +14,7 @@ const project: StoryboardProject = {
   id: "demo-analytics",
   repoFullName: "alandoyle26/next-app",
   commitSha: "abcdef0123456789abcdef0123456789abcdef01",
-  status: "partial",
+  status: "rendered",
   isPublic: true,
 };
 
@@ -53,15 +53,15 @@ const screens: StoryboardScreen[] = [
     renderError: null,
   },
   {
-    id: "demo-analytics-settings",
-    routePath: "/settings",
-    filePath: "src/app/settings/page.tsx",
+    id: "demo-analytics-post-2",
+    routePath: "/posts/2",
+    filePath: "app/posts/[id]/page.tsx",
     kind: "page",
-    title: "Settings",
+    title: "App Router basics",
     caption: null,
-    screenshotUrl: null,
-    renderStatus: "error",
-    renderError: "Sandbox timed out waiting for /settings",
+    screenshotUrl: "/demo-analytics/post-2.png",
+    renderStatus: "ok",
+    renderError: null,
   },
 ];
 
@@ -103,13 +103,22 @@ const edges: StoryboardEdge[] = [
     sourceLine: 28,
   },
   {
-    id: "demo-analytics-edge-home-settings",
+    id: "demo-analytics-edge-home-post-2",
     fromScreenId: "demo-analytics-home",
-    toScreenId: "demo-analytics-settings",
+    toScreenId: "demo-analytics-post-2",
     kind: "link",
-    label: "Settings",
-    sourceFile: "src/components/Nav.tsx",
-    sourceLine: 24,
+    label: "App Router basics",
+    sourceFile: "app/page.tsx",
+    sourceLine: 14,
+  },
+  {
+    id: "demo-analytics-edge-about-post-2",
+    fromScreenId: "demo-analytics-about",
+    toScreenId: "demo-analytics-post-2",
+    kind: "link",
+    label: "App Router basics",
+    sourceFile: "app/about/page.tsx",
+    sourceLine: 13,
   },
 ];
 
@@ -125,9 +134,10 @@ export default function DemoAnalyticsPage() {
             {project.repoFullName}
           </h1>
           <p className="mt-2 max-w-2xl text-sm text-muted">
-            Seeded flow views and top paths — no Auth or Postgres required.
-            Click <span className="text-accent">Analytics</span> on the board,
-            or select frames to record a live path.
+            Seeded path heat on the canvas (~300 Home exits, 70% → About) — no
+            Auth or Postgres required. Green cables scale by traffic; click a
+            frame for next-% labels and drawer heat, or open{" "}
+            <span className="text-accent">Analytics</span> for the summary panel.
           </p>
         </div>
         <Link href="/" className="text-sm text-muted underline">
