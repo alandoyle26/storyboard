@@ -37,8 +37,9 @@ Open [http://localhost:3000](http://localhost:3000).
 | `/projects` | Imported projects |
 | `/projects/[id]` | Import result: framework + pinned commit SHA; trigger map |
 | `/projects/[id]/map` | Analyzer React Flow graph of routes + edges |
-| `/projects/[id]/storyboard` | Infinite canvas storyboard viewer (Origami-inspired patches) |
+| `/projects/[id]/storyboard` | Infinite canvas storyboard viewer (Origami-inspired patches, + owner Analytics) |
 | `/s/[id]` | Public read-only storyboard (when sharing is enabled) |
+| `/demo/analytics` | DB-free analytics MVP demo (seeded views/paths) |
 
 ## Environment
 

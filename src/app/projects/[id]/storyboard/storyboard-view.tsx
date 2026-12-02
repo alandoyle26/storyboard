@@ -18,11 +18,14 @@ export function StoryboardView({
   screens,
   edges,
   readOnly = false,
+  showAnalytics = false,
 }: {
   project: StoryboardProject;
   screens: StoryboardScreen[];
   edges: StoryboardEdge[];
   readOnly?: boolean;
+  /** Owner (or demo) surface — show analytics chrome + summary panel. */
+  showAnalytics?: boolean;
 }) {
   return (
     <StoryboardCanvas
@@ -30,6 +33,7 @@ export function StoryboardView({
       screens={screens}
       edges={edges}
       readOnly={readOnly}
+      showAnalytics={showAnalytics}
     />
   );
 }
